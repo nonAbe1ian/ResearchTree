@@ -1,0 +1,27 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+*.lock
+*.tmp
+.build/
+*.local.*
+
+# Local research, exports and verification logs stay outside the distribution.
+/roadmap/
+/.research-tree.json
+/checks/
+/records*.json
+/examples/*
+!/examples/paper-flight/
+/examples/paper-flight/*
+!/examples/paper-flight/flights.csv
+!/examples/paper-flight/roadmap/
+/examples/paper-flight/roadmap/*
+!/examples/paper-flight/roadmap/tree.md
+!/examples/paper-flight/roadmap/README.md
+!/examples/paper-flight/roadmap/index.html
+/dist/*
+!/dist/research-tree-demo.html
+!/dist/research-tree-v2.zip

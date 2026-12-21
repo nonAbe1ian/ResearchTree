@@ -1,0 +1,2452 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23164c3d' width='40' height='40' rx='12'/%3E%3Cpath fill='%23ddf6b6' d='M8 22 20 5 32 22 26 22 33 30H7L14 22Z'/%3E%3C/svg%3E">
+<title>Research Tree</title>
+<style>*{box-sizing:border-box}
+:root{
+ --paper:#fffefa;--ink:#203831;--soft:#596b60;--sub:#edf3ed;--edge:#dce4da;
+ --green:#195b43;--sprout:#d7efa7;--gold:#ab5719;--warn:#ac472f;
+ --font:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+ --shade:0 4px 20px #1e37221a,0 1px 4px #1d3c2610;
+ --rail:clamp(342px,28vw,420px)
+}
+body{margin:0;background:#f5f6ef;color:var(--ink);font:14px/1.6 var(--font);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body,button,select,input,textarea{font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}button,select,input,textarea{font-size:inherit}
+button,select{cursor:pointer}
+button{display:inline-flex;justify-content:center;align-items:center;background:transparent;line-height:1.45;gap:7px;padding:8px 11px;font-weight:530;border:0;border-radius:9px;text-align:left;flex-shrink:0;transition:background .14s,color .14s,box-shadow .14s}
+a{color:var(--green)}
+button:disabled{opacity:.5;cursor:wait}
+button:hover:not(:disabled){background:#e5eddf}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2c89b9;outline-offset:2px}
+button.primary{background:var(--green);color:#fff;font-weight:600}
+button.primary:hover:not(:disabled){background:#0a402f}
+button.outline{border:1px solid #cddacf;background:var(--paper)}
+button.small,.small{font-size:12px}
+button.pale{color:var(--green);background:var(--sub)}
+.ico{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.mast,.identity,nav,.top-left,.panel-head,.panel-foot,.sheet-heading,.row,.bottom-left,.bottom-right{display:flex;align-items:center;gap:8px}
+.mast{height:66px;flex-shrink:0;padding:0 22px;gap:18px;border-bottom:1px solid #d4ded2;background:var(--paper);z-index:5}
+.identity{font:550 22px/1.2 Georgia,serif;letter-spacing:-.75px;white-space:nowrap;gap:10px}
+.identity svg{width:37px;height:37px}
+#project{display:flex;align-items:center;gap:9px;padding-left:16px;border-left:1px solid var(--edge);min-width:0}
+#project button{max-width:100%;min-width:0;flex-shrink:1;font-weight:600;padding:7px 6px}
+#project button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:12px}
+#project em{white-space:nowrap;color:var(--soft);font-style:normal;font-size:11px;background:var(--sub);border-radius:5px;padding:2px 7px}
+nav{margin-left:auto;gap:3px}
+nav button{font-size:14px}
+nav button:last-child{border-left:1px solid var(--edge);border-radius:0;padding-right:0;margin-left:7px;padding-left:16px;font-size:12px;color:var(--soft)}
+nav b{font-size:11px;padding:1px 6px;background:#e7efdb;border-radius:6px;color:var(--green);font-variant-numeric:tabular-nums}
+#syncInfo{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;background:#fff3cf;padding:4px 14px;color:#754514;flex-wrap:wrap}
+#syncInfo button{color:#86440c;text-decoration:underline;padding:3px}
+main{min-height:0;flex:1;display:flex}
+#board{position:relative;isolation:isolate;overflow:hidden;flex:1;min-width:0;background:#c9d9be}
+#board.abstract{background-color:#f5f7f3;background-image:radial-gradient(#d8e1d8 .85px,transparent 1px);background-size:21px 21px}
+#stage,#terrain,#marks{position:absolute;inset:0;width:100%;height:100%}
+#stage{user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;outline-offset:-3px}
+#board.abstract #stage{clip-path:inset(68px 0 67px)}
+@media(max-width:539px){#board.abstract #stage{clip-path:inset(54px 0 60px)}}
+#stage.dragging{cursor:grabbing}
+#marks{pointer-events:none}
+#marks button{pointer-events:auto;position:absolute;white-space:nowrap;will-change:transform;transform-origin:0 0}
+#marks button[aria-pressed=true]{z-index:3}
+#marks button:hover{z-index:4}
+/* A quiet layer of clickable pins leaves the pixel contours visible. */
+#marks .tree{padding:0;width:34px;height:34px;line-height:1;transition:none;background:none}
+#marks .tree:hover{background:none}
+.tree .orb{display:grid;place-items:center;position:relative;pointer-events:none;
+ background:#ffeeb2;border:2px solid #fffae0;box-shadow:0 0 0 2px #173828f0,0 3px 0 2px #103c2c98;
+ width:11px;height:11px;border-radius:3px}
+.tree .orb b{display:none}
+.tree[data-state=stopped] .orb{background:#d6893b;border-color:#ffe1a8}
+.tree[data-state=open] .orb,.tree[data-state=hold] .orb{background:#285846;border-style:dashed}
+.tree[data-state=merged] .orb{background:#92daca}
+#marks .tree.sign:not(.named) .orb{width:auto;min-width:25px;max-width:50px;height:19px;color:#fffee0;background:#1e4739;
+ border:1px solid #e1f3c9;border-radius:4px;box-shadow:0 2px 0 1px #1134269c,0 0 7px 2px #112e2236}
+.tree.sign:not(.named) .orb b{display:block;font:660 11px/1 ui-monospace,monospace;padding:0 4px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#marks .tree.on-path:not(.named) .orb{background:#ffe18c;color:#573616;border-color:#fff6cc;box-shadow:0 0 0 2px #72451fdf,0 0 12px 5px #ffe68477}
+#marks .tree[data-state=current] .orb,#marks .tree.named .orb{
+ width:15px;height:15px;background:#ffc344;border:3px solid #fff7d4;box-shadow:0 0 0 2px #70461d,0 0 0 6px #fff4b94d,0 0 18px 5px #f9ce4b96;transform:rotate(45deg);border-radius:3px}
+.tree .name{display:none;position:absolute;width:max-content;max-width:clamp(124px,27vw,246px);white-space:normal;overflow-wrap:anywhere;
+ background:#15392ff5;color:#fffee9;padding:9px 12px;border-radius:7px;gap:9px;align-items:center;box-shadow:0 3px 0 #0e312594,0 2px 12px #0b211d5c;
+ border:1px solid #fff6ccae;font-size:13px;line-height:1.35;font-weight:590;pointer-events:none}
+.tree .name b{font:700 12px ui-monospace,monospace;color:#ffdb85;white-space:nowrap;flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis}
+#marks .tree.named{z-index:5}
+#marks .tree.named .name{display:flex}
+#marks .tree.condensed{width:20px;height:20px}
+#marks .tree.condensed .orb{width:8px;height:8px;border-width:1.5px;border-radius:2px;box-shadow:0 0 0 2px #184331}
+#marks .tree.condensed.named .orb{width:12px;height:12px;border-width:2px;box-shadow:0 0 0 2px #72451f,0 0 0 4px #ffedac73}
+#marks .tree.condensed .name{font-size:12px;max-width:min(160px,44vw);padding:6px 8px;gap:6px}
+.issue-dot{font:bold 11px/15px var(--font);position:absolute;top:0;right:0;width:15px;height:15px;border-radius:10px;background:#a93a1d;color:#fff;text-align:center}
+#marks #rootGoal{background:#452f1dfa;color:#fff0bd;box-shadow:0 2px 0 #342917cc,0 2px 10px #3b321f63;
+ border:1px solid #ffdd9dca;font-size:12px;padding:7px 12px;border-radius:7px}
+#marks #rootGoal:hover{background:#654328}
+#board:not(.abstract) .glass{backdrop-filter:blur(14px);background:#fffef4f2;border-color:#fffef9b8;box-shadow:0 3px 16px #1b34252b}
+#board:not(.abstract) #legend{background:#152d26d9;color:#fffdeb;border:1px solid #ffffff2e;gap:14px;padding:7px 9px 7px 15px;border-radius:12px}
+#legend .bud{color:#c6f58b}#legend .fruit{color:#ffb55d}#legend .seed{color:#ffdc87}
+#legend button{padding:5px 9px;font-size:12px;background:#ffffff15;color:inherit;transition:none}
+#legend button.key{padding:5px 0;background:transparent;gap:5px}
+#legend button.key:hover{color:#fff1b4;text-decoration:underline}
+#legend button[aria-pressed=true],#legend button:hover{color:#2d4935;background:#fffcec}
+/* Reading scale is fixed. Only an explicit zoom can shrink these cards. */
+#marks .box{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:4px;
+ width:var(--card-w);height:var(--card-h);white-space:normal;line-height:1.4;
+ background:var(--paper);border:1px solid #c3d1c8;border-radius:12px;padding:6px 15px;
+ box-shadow:0 3px 6px #1b42290a,0 1px 0 #2941310a}
+#marks .box[data-lane="0"]{background:#fafff8;border-color:#6e9b80;
+ box-shadow:inset 4px 0 0 #2f7557,0 2px 8px #16432c12}
+#marks .box .row{min-width:0;gap:7px;font-size:12px;line-height:19px;flex-shrink:0;flex-wrap:nowrap;white-space:nowrap}
+#marks .box b{font:700 13px/1.35 ui-monospace,monospace;color:#31654f;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+#marks .box .origin{color:#52695c;font-weight:490;overflow:hidden;text-overflow:ellipsis;flex:1}
+#marks .box strong{min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:660;font-size:17px;line-height:23px;flex-shrink:0}
+#marks .box small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px;font-weight:440;line-height:20px;flex-shrink:0;
+ color:#3b574b;overflow:hidden;overflow-wrap:anywhere}
+#marks .box .tag{max-width:45%;overflow:hidden;text-overflow:ellipsis;font-size:12px;display:block;line-height:19px;white-space:nowrap;padding:0 6px;border-radius:5px}
+#marks .box[data-state=stopped]{background:#fff9ef;border-color:#dfc9aa}
+#marks .box[data-state=stopped] b{color:#9d4b19}
+#marks .box[data-state=merged]{background:#f2faf8;border-color:#a0c9c1}
+#marks .box[data-state=open],#marks .box[data-state=hold]{border-style:dashed}
+#marks .box[data-state=current]{background:#164e39;color:var(--paper);border-color:#164e39;box-shadow:0 4px 12px #20392f18}
+#marks .box[data-state=current] b{color:#ebf4ad}
+#marks .box[data-state=current] :is(small,.origin){color:#e2f0e1}
+#marks .box:hover,#marks .box[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #408464,0 5px 11px #274c4219}
+#marks[data-view=column] .box{padding:5px 12px}
+.box .chip{display:flex;align-items:center;gap:3px;max-width:34%;background:#fff8de;padding:2px 5px;border-radius:6px;color:var(--green);font-size:11px}
+.box .chip .ico{width:14px;height:14px;stroke-width:2}
+.chip .fruit{color:#c85d18}.chip .seed{color:#9d5422}.chip .alert{color:var(--warn)}
+.glass{position:absolute;z-index:6;border:1px solid #fffdf0ad;background:#fffef6f5;box-shadow:var(--shade);border-radius:13px}
+.top-left{left:20px;top:20px;padding:4px;gap:3px}
+.top-left button{font-size:13px;padding:8px 14px}
+.top-left button[aria-pressed=true]{background:#214e3d;color:#fffdf3}
+.top-right{right:20px;top:20px;padding:11px}
+.bottom-left{bottom:20px;left:20px;gap:13px;padding:9px 13px;flex-wrap:wrap;font-size:12px}
+.bottom-left span,.tag{display:inline-flex;align-items:center;gap:5px}
+.bottom-left svg{width:14px;height:14px}
+.bottom-right{right:20px;bottom:20px;gap:2px;padding:4px}
+.bottom-right button{padding:8px}
+#zoom span{min-width:38px;font-size:12px;font-variant-numeric:tabular-nums;text-align:center}
+#zoom i{width:1px;height:20px;background:var(--edge);margin:0 3px}
+aside{width:var(--rail);background:var(--paper);border-left:1px solid var(--edge);display:flex;flex-direction:column;min-height:0;box-shadow:-4px 0 24px #23382309;z-index:2}
+.panel-head{padding:18px 23px 10px;font-weight:600;gap:9px}
+.panel-head button{margin-left:auto;font-size:12px;padding:6px 7px;}
+.panel-foot{padding:15px 21px;border-top:1px solid var(--edge)}
+.panel-foot button{flex:1;padding:11px 8px}
+#detail{flex:1;overflow-y:auto;padding:4px 24px 18px;scrollbar-width:thin}
+article, .sheet-content,#sheet-body{overflow-wrap:anywhere}
+h1{font-size:23px;line-height:1.4;letter-spacing:-.5px}
+h2{font-size:19px;line-height:1.45}
+h3{font-size:15px;line-height:1.55}
+.lead{margin-top:8px;font-size:14px;color:var(--soft);line-height:1.8}
+.tag{font-size:12px;color:#335f4a;padding:3px 8px;background:#eaf1e7;border-radius:7px;font-weight:550}
+.tag.current,.tag.new{color:#175a38;background:#dcf0d7}
+.tag.merged{color:#215967;background:#e3f1ef}
+.tag.stopped,.tag.warn{color:#963e24;background:#ffecde}
+.tag.fruit,.tag.seed{color:#935119;background:#fcf0d9}
+.tag.open,.tag.hold{background:#edf0eb;color:var(--soft)}
+.tag .ico{width:14px;height:14px}
+.row{flex-wrap:wrap}
+.row.spread{justify-content:space-between}
+.row.end{justify-content:flex-end}
+.sub{font-size:12px;color:var(--soft)}
+.block{margin-top:20px;padding-top:17px;border-top:1px solid var(--edge)}
+.block>h3{font-size:13px;display:flex;align-items:center;gap:7px;font-weight:600;color:var(--green);margin:0 0 9px}
+.block>p,.item p{line-height:1.8;white-space:pre-wrap;margin:6px 0}
+.item{border:1px solid var(--edge);border-radius:13px;padding:14px 16px;margin-top:10px;background:var(--paper)}
+.item h3{margin:3px 0}
+.item .item{background:#ffffff8c}
+.soft{background:#f1f5e9;border:0}
+.item.warm{background:#fff8e9;border-color:#f1e3c6}
+.item.problem{border-color:#e2a389;background:#fff6f0}
+.problem,.risk{color:var(--warn)}
+.item p.sub{font-size:13px}
+.item:last-child{margin-bottom:0}
+.item .row+.row{margin-top:8px}
+.linkrow{display:flex;justify-content:flex-start;width:100%;gap:9px;padding:9px 0;color:var(--green);font-size:13px}
+.linkrow span:not(.tag){flex:1;min-width:0;overflow-wrap:anywhere}
+.linkrow b{font:550 12px/1.5 ui-monospace,monospace}
+.linkrow+ .linkrow{border-top:1px solid var(--edge);border-radius:0}
+dialog{color:var(--ink);width:min(630px,94vw);max-width:96vw;border:none;border-radius:22px;padding:0;max-height:88vh;max-height:90dvh;background:var(--paper);box-shadow:0 20px 80px #142f2160}
+dialog::backdrop{background:#102a2280;backdrop-filter:blur(3px)}
+dialog[open]{display:flex;flex-direction:column}
+.sheet-heading{padding:17px 23px;border-bottom:1px solid var(--edge);justify-content:space-between}
+#sheet-body{padding:18px 24px 24px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#sheet-body>.item:first-child{margin-top:0}
+#sheet-body .block:first-child{margin-top:0;padding-top:0;border:0}
+#sheet-body .lead{margin:0 0 14px}
+textarea,input,select{display:block;width:100%;background:#fff;border:1px solid #cbd5c7;border-radius:10px;margin:5px 0 13px;padding:10px 12px}
+textarea{resize:vertical;min-height:88px;line-height:1.65}
+label{display:block;font-weight:550;font-size:13px;margin:14px 0}
+input,select,textarea{font-weight:400;font-size:14px}
+form .primary{min-width:104px}
+form .risk{margin:6px 0 14px;font-size:13px}
+summary{cursor:pointer;color:var(--green);font-size:13px;padding:7px 0;font-weight:550}
+pre{font:12px/1.65 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;background:#f0f2ec;padding:12px;border-radius:10px;max-height:360px;overflow:auto}
+code{font-size:12px;color:#475f51;overflow-wrap:anywhere;white-space:pre-wrap}
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);box-shadow:var(--shade);border-radius:12px;z-index:20;background:#1c4535;color:#fffef5;padding:10px 18px;max-width:90%;width:max-content;font-size:13px}
+.numeral{font-size:24px;font-weight:600;line-height:1.4;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.delta{font-size:12px;font-weight:550;background:#e7f3e3;color:#25583c;border-radius:6px;padding:2px 6px}
+.delta.lower{background:#fff0e3;color:#8b4025}
+.empty{padding:15px 0;color:var(--soft);font-size:13px}
+#sheet-body a.project-link{display:block;text-decoration:none;border:1px solid var(--edge);margin:7px 0;border-radius:12px;padding:13px 15px;font-weight:600}
+#sheet-body a.project-link:hover{background:var(--sub)}
+@media(max-width:1080px){
+ .identity span{display:none}.mast{gap:12px;padding:0 14px}
+ #project{padding-left:9px;gap:6px}
+ nav{gap:0}nav button{padding:8px}
+ .bottom-left{gap:7px}
+}
+@media(max-width:960px){
+ .bottom-left{display:none}
+ .mast nav button:last-child{font-size:0;gap:0;margin-left:4px;padding-left:13px}
+ #project em{display:none}
+}
+@media(max-width:790px),(max-aspect-ratio:6/5){
+ body{height:auto;min-height:100dvh;overflow:auto}
+ .mast{flex-wrap:wrap;gap:5px 12px;padding:10px 14px 5px;height:auto}
+ .identity svg{width:31px;height:31px}.identity span{display:inline;font-size:19px}
+ #project{flex:1;justify-content:flex-end;border:0;padding:0}
+ nav{width:100%;justify-content:space-between}
+ nav button{font-size:13px;gap:4px;padding:7px}
+ main{display:block}
+ #board{height:clamp(350px,58svh,83vw)}
+ #board.abstract{height:clamp(460px,72svh,103vw)}
+ body.full #board{height:min(90vw,calc(100dvh - 95px))}
+ body.full #board.abstract{height:calc(100dvh - 95px)}
+ aside{width:100%;border:0;display:flex}
+ .panel-head{padding:13px 17px 6px}
+ #detail{padding:5px 18px 16px;overflow:visible}
+ .panel-foot{padding:10px 15px max(10px,env(safe-area-inset-bottom));position:sticky;bottom:0;order:0;background:var(--paper)}
+ h1{font-size:21px}
+ .top-left{left:11px;top:10px}
+ .top-right{right:11px;top:10px}
+ .bottom-right{bottom:11px;right:11px}
+ .top-left button{padding:7px 10px}
+ #sheet-body{padding:14px 16px 20px}
+ .sheet-heading{padding:13px 16px}
+ input,textarea,select{font-size:16px}
+}
+@media(max-aspect-ratio:6/5) and (min-width:791px){
+ .mast{flex-wrap:nowrap;padding:11px 18px}
+ .identity span{display:inline}
+ nav{width:auto;gap:7px}
+ .panel-head{padding:18px 26px 5px}
+ #detail{padding:8px 26px 22px}
+ .panel-foot button{max-width:240px}
+ .panel-foot{justify-content:center;gap:14px}
+}
+@media(max-width:960px){
+ #board:not(.abstract) #legend{display:flex;bottom:11px;left:11px;padding:3px;gap:0}
+ #legend .key{display:none}
+ #legend button{padding:9px}
+}
+@media(max-width:510px){
+ #board{height:85vw;min-height:326px}
+ #board.abstract{height:63svh;min-height:388px}
+ .identity span{font-size:17px}
+ #project button{font-size:13px}
+ nav button{padding:8px 4px;gap:4px}
+ nav b{display:none}
+ #syncInfo{gap:4px}
+ .panel-foot{position:static;order:-1;border:0;padding:9px 17px 3px}
+ .panel-head{order:-2}
+ #detail{padding-top:13px}
+ #zoom button{padding:10px}
+ #legend button{padding:10px 8px}
+}
+@media(max-width:389px){nav .ico{display:none}nav button:last-child .ico{display:inline}nav button{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.switches{display:flex;align-items:center;gap:10px;position:absolute;top:20px;left:20px;z-index:6}
+#board .switches .glass{position:static}
+#board #grow{font-size:13px;min-height:43px;padding:8px 14px}
+#board #grow:hover,#board #drawer:hover{background:#e3efdc}
+#board.showtime :is(#grow,#legend,#zoom,#rootGoal){display:none}
+#board #timeline{left:50%;transform:translateX(-50%);bottom:18px;width:min(520px,calc(100% - 24px));padding:10px 14px 9px;
+ background:#fffef5fa;color:#133f30;border:1px solid #f5f3d9}
+.replay-title,.replay-bar{display:flex;align-items:center;gap:6px}
+.replay-title{padding:0 6px;font-size:14px;font-weight:650}
+.replay-title #chapter{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.replay-title small{color:var(--soft);font-weight:430;flex-shrink:0;margin-left:auto}
+.replay-bar{margin-top:5px}
+.replay-bar button{padding:7px}
+.replay-bar button:disabled{cursor:default}
+.replay-bar #play{background:var(--green);color:#fff}
+.replay-bar #play:hover{background:#0e402f}
+#progress{margin:0;border:0;padding:0;flex:1;min-width:38px;accent-color:var(--green);background:none;cursor:pointer}
+#position{font-size:12px;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:48px;text-align:center}
+@media(max-width:790px),(max-aspect-ratio:6/5){
+ .switches{top:10px;left:11px;gap:7px}
+ #board #grow{min-height:41px;padding:8px 11px}
+}
+@media(max-width:510px){
+ #board #grow{gap:5px;font-size:12px;padding:8px 10px}
+ #board #timeline{bottom:8px;padding:7px 8px;width:calc(100% - 16px)}
+ .replay-title{font-size:12px;padding:0 3px}
+ .replay-title small{font-size:10px}
+ .replay-bar{gap:3px;margin-top:3px}
+ .replay-bar button{padding:6px}
+ #marks #rootGoal{padding:4px 8px;gap:4px;font-size:11px}
+ #rootGoal svg{width:13px;height:13px}
+}
+@media(max-width:372px){
+ #board #grow span{display:none}
+ #board #grow{padding:10px 11px}
+}
+#marks .record{padding:0;border-radius:50%;background:transparent}
+#marks .record:hover,#marks .record:focus-visible{background:#fff9c61c;outline:2px solid #fffac3;outline-offset:1px;box-shadow:0 0 0 5px #102d2680,0 0 18px 6px #ffcc5790}
+#marks .tree{z-index:1}
+/* Navigation stays outside the readable part of the chart. */
+#board #spine{font-size:13px;min-height:43px;padding:8px 14px}
+#board #spine[aria-pressed=true]{background:#e2efde;border-color:#b0caae;color:#17533b}
+#marks .guide{background:#f6faf4;color:#33624c;font-size:13px;padding:7px 11px;border:1px solid #b8d0bf;max-width:260px;border-radius:16px}
+#marks .guide:hover{background:#d9ebda}
+#marks .guide span{overflow:hidden;text-overflow:ellipsis}
+#marks .guide b{font-family:ui-monospace,monospace}
+#board #spine:hover,#board.abstract #legend button:not(:disabled):hover{background:#dfeddf}
+#board.abstract #legend{display:flex;flex-wrap:nowrap;gap:2px;padding:4px}
+#board.abstract #legend button{padding:8px;font-size:13px}
+#board.abstract #legend button:disabled{cursor:default;opacity:.35}
+#board.abstract #legend .ico{width:17px;height:17px}
+#legend i{height:18px;border-left:1px solid var(--edge);margin:0 3px}
+#stepIndex{font-size:12px;min-width:62px;justify-content:center;font-variant-numeric:tabular-nums}
+#zoom button.actual{padding:7px 0}
+@media(max-width:790px),(max-aspect-ratio:6/5){
+ #board #spine{min-height:41px;padding:8px 11px}
+}
+@media(max-width:550px){
+ #drawer span{display:none}
+ #board.abstract #legend{left:10px;bottom:11px}
+ #board.abstract #legend :is(i,button[data-act=start]){display:none}
+ #board.abstract #legend button{padding:10px 6px}
+ #board.abstract #zoom{right:10px}
+ #board.abstract #zoom button:not(.actual){padding:10px 7px}
+ #board #spine{font-size:12px;padding:8px;gap:4px}
+}
+@media(max-width:392px){
+ #board #spine .ico,.top-left .ico{display:none}
+ .top-left button{padding:7px 9px}
+}
+@media(max-width:365px){
+ #board.abstract #zoom button[data-act=out],#board.abstract #zoom button[data-act=in]{display:none}
+ #board #spine{padding:8px}
+ #board #spine .ico{display:none}
+}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="identity">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#194e3a"/><path d="M20 31V16M20 24 12 17M20 27 28 19" fill="none" stroke="#fff3c8" stroke-width="2.2" stroke-linecap="round"/><path d="M20 19Q11 14 20 6Q28 14 20 19ZM16 22Q7 23 7 13Q17 13 16 22ZM24 23Q33 23 33 14Q23 14 24 23" fill="#bee696"/><circle cx="29" cy="10" r="3.3" fill="#ffb860"/></svg>
+    <span>Research Tree</span>
+  </div>
+  <div id="project"></div>
+  <nav id="nav" aria-label="Research records"></nav>
+</header>
+<div id="syncInfo" hidden></div>
+<main>
+  <section id="board" aria-label="Zoomable research tree">
+    <div id="stage" tabindex="0" aria-label="Pan with the arrow keys and zoom with + or −. Select a node for details.">
+      <canvas id="terrain" aria-hidden="true"></canvas>
+      <div id="marks"></div>
+    </div>
+    <div class="switches">
+      <div class="top-left glass" id="modes" role="group" aria-label="View"></div>
+      <button id="grow" type="button" data-act="grow" class="glass" aria-label="Play growth" title="Play growth"></button>
+      <button id="spine" type="button" data-act="spine" class="glass" hidden></button>
+    </div>
+    <button id="drawer" class="glass top-right"></button>
+    <div class="bottom-left glass" id="legend"></div>
+    <div class="bottom-right glass" id="zoom"></div>
+    <section id="timeline" class="glass" aria-label="Replay questions in the order recorded" hidden>
+      <div class="replay-title"><span id="chapter"></span><small>Recorded order · latest status</small></div>
+      <div class="replay-bar">
+        <button type="button" data-act="toggle-play" id="play"></button>
+        <button type="button" data-act="prev-step" aria-label="Previous step"></button>
+        <input aria-label="Growth progress" id="progress" type="range" min="0" step="1" value="0">
+        <button type="button" data-act="next-step" aria-label="Next step"></button>
+        <output for="progress" id="position"></output>
+        <button type="button" data-act="finish" aria-label="Exit replay"></button>
+      </div>
+    </section>
+  </section>
+  <aside id="panel" aria-label="Details">
+    <div class="panel-head" id="panel-head"></div>
+    <article id="detail"></article>
+    <div class="panel-foot" id="actions"></div>
+  </aside>
+</main>
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-heading"><h2 id="sheet-title"></h2><button id="dismiss" aria-label="Close"></button></div>
+  <div id="sheet-body"></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script type="application/json" id="payload">{"tree":{"nodes":{"M1":{"id":"M1","title":"What counts as flight?","question":"Should a plane get credit for sliding along the floor?","parents":[],"summary":"Separate flight distance from the slide.","at":"2026-12-18T09:00:00+00:00","rev":1,"branch":false,"state":"done","decision":{"node":"M1","state":"done","sources":["E1","E2"],"reason":"A slide changes the measured distance after a flight has ended.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]},"risks":[]},"M2":{"id":"M2","parents":["M1"],"title":"Pair the flights","question":"Can we compare both designs under the same conditions?","summary":"Use three pairs and alternate launch order.","at":"2026-12-18T09:00:00+00:00","rev":1,"branch":false,"state":"done","decision":{"node":"M2","state":"done","sources":["E2"],"reason":"Each row records a paired comparison under the same conditions.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]},"risks":[]},"D1":{"id":"D1","parents":["M2"],"branch":true,"title":"Where it stops","question":"Which plane wins if we include the slide?","summary":"The dart wins by 30 cm on the floor.","at":"2026-12-18T09:00:00+00:00","rev":1,"state":"stopped","decision":{"node":"D1","state":"stopped","sources":["E1","E2"],"reason":"The resting point includes a slide.","reopen":"Revisit it if total travel becomes the goal.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]},"risks":[]},"D2":{"id":"D2","parents":["M2"],"branch":true,"title":"Where it lands","question":"Which plane wins at the instant it touches the floor?","summary":"The glider leads in all three pairs.","at":"2026-12-18T09:00:00+00:00","rev":1,"state":"merged","decision":{"node":"D2","state":"merged","into":"M3","sources":["E2"],"reason":"Use the first contact mark for the comparison.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]},"risks":[]},"M3":{"id":"M3","parents":["M2","D2"],"title":"Compare the rankings","question":"Does the endpoint change the answer?","summary":"First contact reverses the ranking.","at":"2026-12-20T10:00:00+00:00","rev":2,"branch":false,"state":"done","decision":{"node":"M3","state":"done","sources":["E1","E2"],"reason":"Changing the endpoint reverses the winner in this example.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]},"risks":[]},"D3":{"id":"D3","parents":["M3"],"branch":true,"title":"Launch order","question":"Could a first throw advantage change the comparison?","summary":"Repeat with equal turns going first.","at":"2026-12-20T10:00:00+00:00","rev":2,"state":"open","risks":[]},"M4":{"id":"M4","parents":["M3"],"title":"Can we repeat it?","question":"Would the glider still lead with a different person throwing?","summary":"Keep first contact as the endpoint.","at":"2026-12-20T10:00:00+00:00","rev":2,"branch":false,"state":"current","risks":[]}},"plans":{"P1":{"id":"P1","node":"D2","hypothesis":"The glider travels farther through the air.","test":"Compare first contact distances within each pair of synthetic flights.","expect":"The glider leads in all three pairs.","accept":"Repeat with a second launcher.","reject":"Check the launch angle and inspect the landing marks.","at":"2026-12-18T09:00:00+00:00","rev":1}},"evidence":{"E1":{"path":"flights.csv","preview":true,"scope":"Three synthetic pairs, in centimeters.","id":"E1","node":"D1","title":"Distance including the slide","result":"The dart stops at 500 cm on average and the glider at 470 cm.","method":"Average each design's final position in the two stop columns.","at":"2026-12-20T10:00:00+00:00","rev":2,"sha256":"6710a7c4c0089a4cde8ef149ac5a87ea2c0e139d8288fc5bb9bbb8fdfce73fcd","depends":[],"excerpt":"pair,first_design,dart_touch_cm,dart_stop_cm,glider_touch_cm,glider_stop_cm\n1,dart,400,490,450,470\n2,glider,420,520,440,460\n3,dart,380,490,460,480\n","truncated":false},"E2":{"path":"flights.csv","preview":true,"scope":"Three synthetic pairs, in centimeters.","id":"E2","node":"D2","plan":"P1","title":"Distance at first contact","result":"The glider averages 450 cm and the dart 400 cm. The glider leads by 50 cm.","method":"Average the touch columns. Compare the two entries within each row.","at":"2026-12-20T10:00:00+00:00","rev":2,"sha256":"6710a7c4c0089a4cde8ef149ac5a87ea2c0e139d8288fc5bb9bbb8fdfce73fcd","depends":[],"excerpt":"pair,first_design,dart_touch_cm,dart_stop_cm,glider_touch_cm,glider_stop_cm\n1,dart,400,490,450,470\n2,glider,420,520,440,460\n3,dart,380,490,460,480\n","truncated":false}},"metrics":{"K1":{"evidence":"E2","name":"Mean flight distance","unit":"cm","context":"Three synthetic pairs, measured at first contact","direction":"higher","id":"K1","label":"Dart","value":400,"at":"2026-12-20T10:00:00+00:00","rev":2,"node":"D2","risks":[]},"K2":{"evidence":"E2","name":"Mean flight distance","unit":"cm","context":"Three synthetic pairs, measured at first contact","direction":"higher","id":"K2","label":"Glider","value":450,"baseline":"K1","at":"2026-12-20T10:00:00+00:00","rev":2,"node":"D2","delta":50,"risks":[]}},"costs":{},"goals":{"G1":{"id":"G1","title":"Which paper airplane travels farther through the air?","limits":"Fictional example. All distances are synthetic. Three pairs illustrate how a choice of endpoint can reverse a ranking.","basis":"Use the same paper, launch height and room for a dart and a glider.","at":"2026-12-18T09:00:00+00:00","rev":1}},"buds":{"B1":{"id":"B1","node":"M1","text":"What if the dart just slides farther?","at":"2026-12-18T09:00:00+00:00","rev":1,"action":"grown","history":[{"bud":"B1","action":"grown","target":"D2","reason":"Score first contact separately to isolate flight distance.","at":"2026-12-18T09:00:00+00:00","rev":1,"risks":[]}],"risks":[]},"B2":{"id":"B2","node":"M4","text":"Could we film the landing in slow motion?","at":"2026-12-20T10:00:00+00:00","rev":2,"action":"new","history":[],"risks":[]}},"reviews":{"R1":{"id":"R1","goal":"G1","title":"Choose the first test","reason":"Should a plane get credit for sliding along the floor?","focus":"M1","test":"Compare the first touch and final resting point of each design.","trigger":"Counterevidence, a problem with a source or a need to reconsider the direction","at":"2026-12-18T09:00:00+00:00","rev":1,"due":"2026-12-25","risks":[]},"R2":{"id":"R2","goal":"G1","title":"A different winner","sources":["E1","E2"],"reason":"The glider leads by 50 cm in flight. The dart leads by 30 cm after sliding. These are fictional data.","focus":"M4","test":"Try four pairs with another person. Let each design go first twice and mark the first point of contact.","trigger":"A disputed landing mark or a change in the launch method.","at":"2026-12-20T10:00:00+00:00","rev":2,"due":"2026-12-27","risks":[]}},"fruits":{"F1":{"id":"F1","node":"D2","review":"R2","sources":["E1","E2"],"title":"A paired landing log","value":"The table records contact and rest separately. Reuse it when sliding or bouncing may affect a score.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]}},"seeds":{"S1":{"id":"S1","fruit":"F1","question":"How much does floor texture change the slide?","test":"Compare the distance after first contact on paper and on felt.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]}},"decisions":[{"node":"M1","state":"done","sources":["E1","E2"],"reason":"A slide changes the measured distance after a flight has ended.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]},{"node":"M2","state":"done","sources":["E2"],"reason":"Each row records a paired comparison under the same conditions.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]},{"node":"D1","state":"stopped","sources":["E1","E2"],"reason":"The resting point includes a slide.","reopen":"Revisit it if total travel becomes the goal.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]},{"node":"D2","state":"merged","into":"M3","sources":["E2"],"reason":"Use the first contact mark for the comparison.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]},{"node":"M3","state":"done","sources":["E1","E2"],"reason":"Changing the endpoint reverses the winner in this example.","at":"2026-12-20T10:00:00+00:00","rev":2,"risks":[]}],"changes":[],"flags":{},"config":{"project":"PaperFlightDemoV2","title":"Paper flight lab","interval":7,"zone":"UTC","example":true,"at":"2026-12-18T09:00:00+00:00","rev":1},"focus":"M4","trunk":"M4","revision":2,"head":"5b6d96c9184614a7e1854304fb64e1ddb5c1299352cf03ccc5d49bb891958c4e","risks":{}},"web":null,"examples":[]}</script>
+<script>"use strict";
+// Each question contributes exactly one piece of timber. Additional parents
+// are grafts, not duplicate questions. Coordinates are computed from the log.
+const Growth = (() => {
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  const mix = (x, y, t) => x + (y - x) * t;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function hash(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return h >>> 0;
+  }
+  function rng(seed) {
+    let v = seed >>> 0;
+    return () => {
+      v = (v + 0x6d2b79f5) | 0;
+      let t = Math.imul(v ^ (v >>> 15), 1 | v);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function topology(nodes) {
+    const all = [], p = new Map(), trunk = [], grafts = [];
+    let tip;
+    for (const n of Object.values(nodes)) {
+      const parent = n.branch ? p.get(n.parents[0]) : tip;
+      const t = {n, parent, children: [], grafts: [], index: all.length, size: 1, height: 1,
+                 depth: parent ? parent.depth + 1 : 0, seed: hash(n.id + "|" + n.parents.join("/"))};
+      if (parent) parent.children.push(t);
+      if (!n.branch) {trunk.push(t);tip=t}
+      for (const id of n.parents) {
+        const from = p.get(id);
+        if (from !== parent) {t.grafts.push(from);grafts.push({from,to:t})}
+      }
+      p.set(n.id,t);all.push(t);
+    }
+    for(let i=all.length-1;i>0;i--){
+      const t=all[i];
+      t.parent.size+=t.size;
+      t.parent.height=Math.max(t.parent.height,t.height+1);
+    }
+    return {all,p,trunk,grafts};
+  }
+
+  // Interpolating along the sampled curve keeps infant branches joined to the
+  // wood during playback, even on a highly curved segment.
+  function point(path,f) {
+    const u=clamp(f,0,1)*(path.length-1),k=Math.min(Math.floor(u),path.length-2);
+    const a=path[k],b=path[k+1];
+    return {x:mix(a.x,b.x,u-k),y:mix(a.y,b.y,u-k)};
+  }
+
+  function wood(a,b,main,seed) {
+    const rand=rng(seed),sx=b.x-a.x,sy=b.y-a.y;
+    const side=Math.sign(sx)||1;
+    const bend=main?(rand()-.5)*.38:side*(rand()*.14+.045);
+    const grain=(rand()-.5)*.088;
+    const path=[];
+    for(let j=0;j<=28;j++){
+      const f=j/28;
+      const arc=bend*Math.sin(Math.PI*f)+grain*Math.sin(2*Math.PI*f)+
+                Math.sin(Math.PI*f)*.015*Math.sin(f*9+seed%13);
+      path.push({x:mix(a.x,b.x,f)-sy*arc,y:mix(a.y,b.y,f)+sx*arc});
+    }
+    path[0]={x:a.x,y:a.y};path[path.length-1]={x:b.x,y:b.y};
+    return path;
+  }
+  function nearSegment(q,a,b){
+    const x=b.x-a.x,y=b.y-a.y;
+    const t=clamp(((q.x-a.x)*x+(q.y-a.y)*y)/(x*x+y*y||1),0,1);
+    return Math.hypot(q.x-a.x-t*x,q.y-a.y-t*y);
+  }
+  const orient=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const crosses=(a,b,c,d)=>orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0;
+
+  function form(nodes) {
+    const graph=topology(nodes),{all,trunk}=graph,base={x:0,y:0};
+    const placed=[base], depth=trunk.length;
+    const branches=trunk.flatMap(t=>t.children.filter(q=>q.n.branch));
+    // Main stems respond to the load of the side facing the sun. Leave extra
+    // vertical space above each fork for the depth of its own descendants.
+    let total=0, tilt=0, left=0,right=0;
+    for(const t of trunk){
+      const arms=t.children.filter(q=>q.n.branch);
+      const r=rng(t.seed^1724), longest=arms.reduce((len,a)=>Math.max(len,a.height),0);
+      const rise=!t.parent?58:46+6*r()+Math.min(92,Math.max(0,t.parent.span-1)*13);
+      total+=rise;
+      tilt=tilt*.19+(r()-.5)*23;
+      t.x=(t.parent?.x||0)*.42+tilt+Math.sin((t.depth+.18)*2.1)*12;
+      t.y=-total;t.span=longest;t.angle=0;
+      placed.push(t);
+      for(const arm of arms){
+        // A heavy fork is given the emptier side. Further arms share its light
+        // only after the opposing side has room of its own.
+        const side=left===right?((arm.seed&1)?1:-1):left<right?-1:1;
+        arm.side=side;
+        const demand=1+.3*arm.height+Math.sqrt(arm.size)*.5;
+        if(side===1)right+=demand;else left+=demand;
+      }
+    }
+    // Choose a growth direction using apical dominance, room to branch,
+    // distance to neighbouring wood and the local horizon. No atlas of slots.
+    const ordered=branches.slice().sort((a,b)=>b.size-a.size||a.index-b.index);
+    const queue=[];
+    for(const arm of ordered){
+      const phi=.97+(1+arm.parent.y/total)*.16+(rng(arm.seed)()-.5)*.26;
+      // A lateral shoot that outgrows the main line bends toward the light.
+      const upward=clamp((arm.height*46-total)/185,0,1);
+      queue.push({t:arm,angle:phi*arm.side,side:arm.side,level:0,upward});
+    }
+    const occupied=placed.slice();
+    for(let i=0;i<queue.length;i++){
+      const {t,angle,side,level,upward}=queue[i],a=t.parent;
+      const r=rng(t.seed^81723),extent=1+a.y/total;
+      const len=level===0
+        ? (74+extent*34+Math.min(16,depth*3)-Math.min(39,t.height*7))*(.94+r()*.13)
+        : (43+r()*10)*(t.children.length?.96:1.17);
+      let best=null;
+      const count=all.length>200?24:46;
+      const consider=(rad,reach,penalty)=>{
+        const b={x:a.x+Math.sin(rad)*reach,y:a.y-Math.cos(rad)*reach};
+        if(b.y>-45)return;
+        let score=penalty+Math.max(0,b.y-a.y-4)*.48+
+           Math.max(0,side*-b.x)*3+
+           Math.max(0,Math.abs(b.x)-Math.max(115,total*.66))*.24+
+           Math.max(0,-b.y-total-45)*.26*(1-upward);
+        if(best&&score>best.score)return;
+        for(const q of occupied){
+          if(q===a)continue;
+          const clearance=Math.hypot(q.x-b.x,q.y-b.y);
+          score+=Math.max(0,49-clearance)*2+Math.max(0,38-clearance)*20;
+          if(clearance<reach+22)score+=Math.max(0,22-nearSegment(q,a,b))*3;
+          if(q.parent&&q.parent!==a){
+            score+=Math.max(0,23-nearSegment(b,q.parent,q))*2;
+            if(crosses(a,b,q.parent,q))score+=110;
+          }
+          if(best&&score>best.score)break;
+        }
+        if(!best||score<best.score)best={...b,angle:rad,score};
+      };
+      for(let k=0;k<count;k++){
+        const turn=(k===0?0:Math.ceil(k/2)*(k%2===0?1:-1))*(count>30?.115:.198);
+        consider(angle+turn,len*(1+(k%3===0&&k>1?.24:0)),Math.abs(turn)*14);
+      }
+      // A fan with many siblings may have no space left at normal reach.
+      // Try successive rings above the roots instead of burrowing underground.
+      if(!best||best.score>60){
+        const rings=Math.min(15,Math.ceil(Math.sqrt(all.length))+1);
+        for(let j=1;j<=rings;j++){
+          const radius=len+43*j,steps=7+2*j;
+          for(let k=-steps;k<=steps;k++){
+            const turn=k/steps*1.54;
+            consider(turn,radius,Math.abs(turn-angle)*12+16*j);
+          }
+          if(best&&best.score<60+16*j)break;
+        }
+      }
+      Object.assign(t,best);occupied.push(t);
+      const kids=t.children.slice().sort((a,b)=>b.size-a.size||a.index-b.index);
+      for(let j=0;j<kids.length;j++){
+        const turn=(j%2===1?1:-1)*Math.ceil(j/2)*Math.min(1.04,3.9/kids.length);
+        const target=t.angle*.38+side*(j===0&&kids[j].height>1?.81:.49)+turn*side+(r()-.5)*.45;
+        const light=side*(.22+.43*Math.cos(level*.72))+.64*turn;
+        queue.push({t:kids[j],angle:mix(target,light,upward*clamp((level+1)*.28,0,1)),
+                    side,level:level+1,upward});
+      }
+    }
+    // Widen the fan for trees with long, slender leading shoots.
+    const xx=all.map(t=>t.x),yy=all.map(t=>t.y);
+    const spread=Math.max(...xx)-Math.min(...xx);
+    const wide=branches.length?clamp(-Math.min(...yy)*1.48/(spread+10),.88,1.46):1;
+    for(const t of all)t.x*=wide;
+    return graph;
+  }
+
+  function layout(nodes,w,h){
+    const graph=form(nodes),{all,trunk}=graph;
+    const tiny=w<520;
+    const few=all.length<=3;
+    const xs=all.map(t=>t.x),xs0=Math.min(0,...xs),xs1=Math.max(0,...xs);
+    const top=Math.min(...all.map(t=>t.y)),mid=(xs0+xs1)/2;
+    // Fit the crown, not a fixed background. The floor and island are stable.
+    const ground=h*(tiny?.727:.748);
+    const space=Math.max(1,ground-Math.max(tiny?62:78,h*.102));
+    const spread=xs1-xs0,room=Math.max(1,w-(tiny?32:55));
+    // The island can shift only so far. Bound the longer arm separately to
+    // keep a one-sided line of inquiry on screen even when the trunk is short.
+    const edge=(room*.5+w*.19)/(Math.max(xs1,-xs0)+56.5);
+    const scale=Math.min(room/(spread+113),space/(-top+56),edge,
+                         Math.min(w,h)/(few?220:265));
+    // Reserve space for the root flare on very deep graphs. Uniform scaling
+    // would put the first fork inside the turf and cut off the terminal leaves.
+    const stem=clamp((-top-400)/240,0,1);
+    const gap=Math.max(0,Math.min(104,space*.22)-scale*58)*stem;
+    const rise=Math.min(scale,(space-gap-stem*space*.075)/(-top+56));
+    const center=clamp(-mid*scale,-w*.19,w*.19);
+    const goal={x:center,y:ground-h/2};
+    for(const t of all){
+      t.x=goal.x+t.x*scale;
+      t.y=goal.y+t.y*rise-gap;
+    }
+    for(const t of all)t.path=wood(t.parent||goal,t,!t.n.branch,t.seed);
+    let separation=Infinity;
+    for(const t of all)for(const q of all)if(q.index<t.index)separation=Math.min(separation,dist(t,q));
+    graph.goal=goal;graph.unit=scale;graph.width=w;graph.height=h;
+    graph.separation=separation;
+    graph.trunkCount=trunk.length;
+    return graph;
+  }
+
+  function ancestors(graph,id){
+    const path=new Set(),stack=[graph.p.get(id)];
+    while(stack.length){
+      const t=stack.pop();
+      if(!t||path.has(t.n.id))continue;
+      path.add(t.n.id);
+      stack.push(t.parent,...t.grafts);
+    }
+    return path;
+  }
+  return {topology,form,layout,hash,rng,point,clamp,mix,dist,ancestors};
+})();
+if(typeof module==="object"&&module.exports)module.exports=Growth;
+</script>
+<script>"use strict";
+// A tiny indexed-paint style renderer. All colour, including the sky and the
+// island, comes from local drawing rules. No external assets are sampled.
+const Landscape = (() => {
+  const {rng,hash,point,clamp,mix,dist}=Growth;
+  const {sin,cos,abs,round,floor,sqrt,PI}=Math, TAU=PI*2;
+  const rgb=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r;
+  const col=hex=>rgb(parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16));
+  const pal=s=>s.split(" ").map(col);
+  const blend=(a,b,f)=>rgb(
+    round(mix(a&255,b&255,f)),round(mix((a>>8)&255,(b>>8)&255,f)),round(mix((a>>16)&255,(b>>16)&255,f))
+  );
+  class Pixels {
+    constructor(w,h,data){
+      this.w=w;this.h=h;this.data=data?data.slice():new Uint32Array(w*h);
+    }
+    at(x,y){return this.data[round(y)*this.w+round(x)]}
+    dot(x,y,c){
+      x=round(x);y=round(y);
+      if(x>=0&&x<this.w&&y>=0&&y<this.h)this.data[y*this.w+x]=c;
+    }
+    bar(x,y,length,c){
+      const x0=Math.max(0,round(x)),x1=Math.min(this.w,round(x+length));
+      y=round(y);
+      if(y>=0&&y<this.h&&x0<x1)this.data.fill(c,y*this.w+x0,y*this.w+x1);
+    }
+    rect(x,y,w,h,c){for(let j=0;j<round(h);j++)this.bar(x,y+j,w,c)}
+    oval(x,y,rx,ry,c){
+      if(rx<.4||ry<.4)return;
+      const i0=Math.max(0,round(y-ry)),i1=Math.min(this.h-1,round(y+ry));
+      for(let j=i0;j<=i1;j++){
+        const w=rx*sqrt(Math.max(0,1-((j-y)/ry)**2));
+        this.bar(x-w,j,2*w+1,c);
+      }
+    }
+    line(x,y,b,d,c,width=1){
+      const n=Math.ceil(Math.max(abs(x-b),abs(y-d)))||1;
+      for(let i=0;i<=n;i++){
+        const px=mix(x,b,i/n),py=mix(y,d,i/n);
+        if(width<1.4)this.dot(px,py,c);else this.oval(px,py,width/2,width/2,c);
+      }
+    }
+    polygon(points,c){
+      let low=Infinity,high=-Infinity;
+      for(const a of points){low=Math.min(low,a[1]);high=Math.max(high,a[1])}
+      for(let y=Math.max(0,Math.ceil(low));y<=Math.min(high,this.h-1);y++){
+        const xs=[];
+        for(let i=0;i<points.length;i++){
+          const a=points[i],b=points[(i+1)%points.length];
+          if((a[1]<=y&&b[1]>y)||(a[1]>y&&b[1]<=y))
+            xs.push(mix(a[0],b[0],(y-a[1])/(b[1]-a[1])));
+        }
+        xs.sort((a,b)=>a-b);
+        for(let i=1;i<xs.length;i+=2)this.bar(xs[i-1],y,xs[i]-xs[i-1]+1,c);
+      }
+    }
+    sprite(rows,x,y,inks,z=1){
+      x=round(x);y=round(y);
+      for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){
+        const k=rows[j][i];
+        if(k!==".")this.rect(x+i*z,y+j*z,z,z,inks[Number(k)]);
+      }
+    }
+    blit(ctx){
+      const bytes=ctx.createImageData(this.w,this.h);
+      bytes.data.set(new Uint8ClampedArray(this.data.buffer));
+      ctx.putImageData(bytes,0,0);
+    }
+  }
+
+  // Backdrop trees are distant, low-contrast silhouettes, with a canopy of
+  // old trees at the edges framing the only interactive specimen.
+  function pine(g,x,y,h,c,rand){
+    const width=h*(.12+rand()*.1);
+    g.line(x,y-h,x,y,c,Math.max(1,h*.031));
+    for(let j=1;j<=9;j++){
+      const yy=y-h+j*.092*h,d=width*(.22+j/12);
+      for(const sign of [-1,1]){
+        const xx=x+sign*d*(.64+rand()*.54);
+        g.polygon([[x,yy-h*.125],[xx,yy+h*.045],[mix(x,xx,.4),yy+h*.018],
+                   [mix(x,xx,.68),yy+h*.094],[x,yy+h*.031]],c);
+        if(h>29)g.line(xx,yy+h*.043,xx+sign*(h*.02),yy+h*.05,c);
+      }
+    }
+  }
+
+  function bower(g,x,y,r,colors,rand){
+    const [deep,shade,sun]=colors;
+    for(let i=0;i<15;i++){
+      const a=rand()*TAU,xx=x+r*cos(a)*.76,yy=y+r*sin(a)*.45,R=(.28+rand()*.42)*r;
+      g.oval(xx,yy,R,R*.73,deep);
+      g.oval(xx-1,yy-2,R*.94,R*.68,shade);
+      if(sin(a)<.1)g.oval(xx-1,yy-R*.28-1,R*.82,R*.48,sun);
+    }
+    for(let i=0;i<r*3;i++){
+      const a=TAU*rand(),R=r*(1+rand()*.34);
+      g.bar(x+R*cos(a),y+R*sin(a)*.7,1+3*rand(),rand()<.67?shade:deep);
+    }
+  }
+
+  function sky(g,horizon,rand){
+    const {w,h}=g,sx=w*.225,sy=h*.232;
+    const [zen,mid,low,glow,cloud,cream,white]=pal("58adca 9fe2df fff0b5 ffe998 fff8ce ffffdf fffff4");
+    for(let y=0;y<horizon;y++){
+      const v=y/horizon;
+      const c=v<.64?blend(zen,mid,v/.64):blend(mid,low,(v-.64)/.36);
+      for(let x=0;x<w;x++){
+        const r=Math.hypot(x-sx,y-sy);
+        g.data[y*w+x]=blend(c,glow,Math.max(0,.8-r/(w*.33))**2);
+      }
+    }
+    for(let i=0;i<10;i++){
+      const x=w*rand(),y=h*(.07+rand()*.31),r=(.022+rand()*.042)*w;
+      const c=blend(g.at(x,y),cloud,.79);
+      for(let j=0;j<9;j++){
+        const off=rand()*2-1,z=(1-.6*abs(off))*(.12+rand()*.46)*r;
+        g.oval(x+off*r,y-z*.22,z*1.4,z,c);
+      }
+      g.bar(x-r*1.63,y+r*.12,3.5*r,c);
+      for(let j=0;j<5;j++)g.bar(x+rand()*r*3-r,y+rand()*r*.42,r*rand(),c);
+    }
+    for(let i=4;i>=1;i--){
+      const radius=(i===1?.048:.042+i*.021)*h;
+      g.oval(sx,sy,radius,radius,i===1?white:blend(g.at(sx+radius,sy),cream,.32));
+    }
+    // Rolling ridges and fir bands, staggered to leave pale gaps for light.
+    const ranges=pal("a2cdca 7db8b6 60a29d 478e86");
+    for(let i=0;i<4;i++){
+      const c=ranges[i],phase=rand()*TAU;
+      const at=x=>h*(.405+i*.061+.042*sin(x/w*7.1+phase)+.031*sin(x/w*15+phase*2)
+               +.009*sin(x*.17+phase)-.085*Math.pow(abs(x/w-.5)*2,2));
+      for(let x=0;x<w;x++)g.rect(x,at(x),1,horizon-at(x)+2,c);
+      for(let x=-3;x<w+3;x+=2+rand()*(i+2)){
+        const y=at(x);
+        pine(g,x,y+2,h*(.018+rand()*.023)*(i+.8),c,rand);
+      }
+    }
+    for(const side of [-1,1]){
+      for(let j=0;j<22;j++){
+        const f=rand(),x=w*(side<0?f*.31:1-f*.31);
+        const c=blend(col("22575d"),col("3e8982"),.14+f*.77);
+        pine(g,x,horizon-1,h*(.05+(.30-.22*f)*rand()),c,rand);
+      }
+    }
+    const [dark,shore,tuft,reeds]=pal("245d60 328678 6bb373 b1d671");
+    // Forest floor on the far shore.
+    for(let x=0;x<w;x++){
+      const y=horizon-3-3*sin(x*.04)-rand()*2;
+      g.rect(x,y,w>500?2:1,horizon+1-y,dark);
+      g.bar(x,y,3,shore);
+      if(rand()<.43)g.bar(x,y-1,2+rand()*3,tuft);
+      if(rand()<.18)g.dot(x,y-2,reeds);
+    }
+  }
+
+  function woodland(g,horizon,rand){
+    const {w,h}=g;
+    const leaves=[pal("103f47 16554d 246553"),pal("13464b 1d6151 327b55"),
+                  pal("256150 3b8259 68a55c"),pal("438658 72a959 99c15a")];
+    for(const side of [-1,1]){
+      const edge=side<0?0:w;
+      for(let i=0;i<8;i++){
+        const x=edge-side*w*rand()*.24,wide=w*(.007+rand()*.022);
+        const end=x+w*(rand()-.5)*.11,cc=blend(col("164954"),col("397c71"),rand()*.7);
+        g.polygon([[end-wide,0],[end+wide,0],[x+wide,horizon],[x-wide,horizon]],cc);
+        for(let k=0;k<6;k++){
+          const u=.2+rand()*.58,y=horizon*u,xx=mix(end,x,u);
+          const tip=xx+(rand()-.5)*w*.2;
+          g.line(xx,y,tip,y-h*.11,cc,wide*.6);
+          bower(g,tip,y-h*.127,w*(.026+.024*rand()),leaves[1],rand);
+        }
+      }
+      const bark=pal("102e3a 163b42 214a47 326253");
+      for(let i=0;i<2;i++){
+        const a=edge-side*w*(i?.04:.115),b=a+w*(i?-.075:.054)*side;
+        const start=horizon+h*.036;
+        const half=w*(i?.039:.019);
+        for(let k=0;k<4;k++){
+          const f=1-k*.15;
+          g.polygon([[a+side*half,start],[b+side*half*.6,0],[b-side*half*(2*f-1.2),0],
+                     [mix(a,b,.36)-side*half*(1.4*f-.5),start*.64],[a-side*half*(1.75*f-.62),start]],bark[3-k]);
+        }
+        for(let k=0;k<5;k++){
+          const yy=start*(.14+rand()*.56),xx=mix(b,a,yy/start);
+          const end=xx+(rand()-.7)*w*.21*side;
+          g.polygon([[xx,yy+half],[end,yy-h*.15],[xx,yy-half*.52]],bark[1]);
+          bower(g,end,yy-h*.14,w*(.038+rand()*.038),leaves[k%3],rand);
+        }
+      }
+      for(let i=0;i<27;i++){
+        const u=rand(),x=edge-side*u*w*.255,rad=w*(.027+rand()*.035);
+        const y=horizon-7+rand()*14;
+        bower(g,x,y,rad,leaves[1+(i%2)],rand);
+      }
+      // Hanging fine leaves and vines.
+      for(let i=0;i<22;i++){
+        const f=rand(),x=edge-side*w*(.04+f*.28),end=h*(.08+(.33-.31*f)*rand());
+        for(let j=0;j<end;j++){
+          const a=x+sin(j*.094)*1.3;
+          g.dot(a,j,leaves[0][1]);
+          if(j%5===0&&rand()<.88){
+            const dir=rand()<.5?-1:1;
+            g.oval(a+dir*1.7,j+1,1.45,2.3,leaves[1+round(rand())][1]);
+          }
+        }
+      }
+      for(let i=0;i<35;i++){
+        const f=rand(),x=edge-side*w*f*.41,y=h*(.08-f*.17+rand()*.075);
+        bower(g,x,y,w*(.032+rand()*.052),leaves[i<9?2:i<23?1:0],rand);
+      }
+    }
+    // Dappled mist behind the specimen.
+    const warm=col("fff3af"),cool=col("b5e6cb");
+    for(let y=0;y<horizon;y++)for(let x=0;x<w;x++){
+      const t=x/w-.22-y/h*.48;
+      const v=clamp(1-y/horizon,0,1);
+      const shafts=(t>-.11&&t<-.084?.16:0)+(t>-.077&&t<-.068?.13:0)+
+        (t>-.054&&t<.018?.23:0)+(t>.04&&t<.078?.11:0)+(t>.088&&t<.096?.1:0);
+      const f=.28*(1-v)*Math.max(0,1-abs(x/w-.5)*2.15)+.15*(1-v);
+      const amber=shafts*clamp(v*1.7,0,1)+.19*Math.max(0,1-abs(t)*3.1);
+      const ix=y*w+x;
+      g.data[ix]=blend(blend(g.data[ix],cool,f),warm,amber);
+    }
+  }
+
+  function water(g,horizon,rand){
+    const {w,h}=g;
+    const [top,low,white,dark,teal,sun]=pal("65c9bb 125368 c5ffe3 174856 41a79b fff6be");
+    for(let y=horizon;y<h;y++){
+      const t=(y-horizon)/(h-horizon);
+      const c=blend(top,low,t);
+      let ofs=0;
+      for(let x=0;x<w;x++){
+        if(rand()<.12)ofs=round((rand()-.5)*(9+t*37));
+        const sx=clamp(x+ofs,0,w-1),sy=clamp(horizon-2-round((y-horizon)*1.26+ofs*.5),0,horizon-1);
+        const reflected=g.data[sy*w+sx], bank=clamp(abs(x/w-.5)*2.2,0,1);
+        const glaze=blend(c,reflected,.28+.14*bank);
+        g.data[y*w+x]=blend(glaze,dark,bank**3*.56);
+      }
+    }
+    for(let i=0;i<w*3.25;i++){
+      const x=rand()*w,y=horizon+rand()*(h-horizon),v=(y-horizon)/(h-horizon);
+      const lit=abs(x/w-.34)*1.8<rand()*.29;
+      const base=g.at(x,Math.min(y,h-1)),length=(.6+rand()**3*17)*(v*.7+.62);
+      const c=blend(base,lit?(rand()<.39?sun:white):(rand()<.47?teal:white),lit?.43+rand()*.48:rand()*.38);
+      g.bar(x,y,length,c);
+      if(lit&&rand()<.27)g.bar(x+1,y-1,length*.55,c);
+    }
+  }
+
+  const stones=pal("173842 254653 476565 72867b a3b192 d5d6a3");
+  const greens=pal("113c42 165546 317349 569747 84b73f b1d344 d0e763 f7ed8b");
+  const flowers=pal("f9f6bb ffffee ffc84e ec7844 fbaf6d c2b3ff");
+  function rock(g,x,y,r,rand,bright=0){
+    const left=x-r*.6,top=y-r*(.52+rand()*.26),right=x+r*.8;
+    g.polygon([[x-r,y],[left-1,top+2],[x,top-1],[right,top+1],[x+r,y-1],[x+.3*r,y+.28*r],[x-r*.56,y+.2*r]],stones[0]);
+    g.polygon([[x-r+1,y-1],[left,top+1],[x,top],[right,top+2],[x+r-1,y-1],[x,y+r*.16]],stones[1+bright]);
+    g.polygon([[x-r+1,y-1],[left,top+2],[x+.3*r,top],[x,y-1]],stones[2+bright]);
+    g.polygon([[left,top+2],[x,top],[right,top+2],[x+.23*r,top+r*.3]],stones[3+bright]);
+    g.bar(left,top+1,r*.54,stones[4+bright]);
+    if(r>6&&rand()<.8){
+      g.bar(left-2,top+1,r*.68,greens[3]);
+      g.bar(left,top,r*.52,greens[5]);
+    }
+  }
+  function grass(g,x,y,size,k,rand){
+    for(let j=-1;j<=1;j++){
+      const h=size*(.45+rand()*.66);
+      g.line(x,y,x+j*h*.65,y-h,greens[k+round(rand())]);
+      if(size>6)g.line(x+j,y,x+j*h*.7,y-h*.8,greens[k]);
+    }
+  }
+  function flower(g,x,y,k,rand){
+    const height=3+rand()*5,c=flowers[k];
+    g.line(x,y,x-1,y-height,greens[1]);
+    g.bar(x,y-2,2,greens[4]);
+    g.bar(x-2,y-height,3,c);g.dot(x-1,y-height-1,c);
+    g.dot(x-1,y-height+1,flowers[2]);
+    if(k===1)g.dot(x-2,y-height-1,flowers[0]);
+  }
+  function fern(g,x,y,z,rand,lit){
+    for(let j=-2;j<=2;j++){
+      const h=z*(.65+rand()*.52),dx=h*j*.61;
+      for(let i=0;i<9;i++){
+        const u=i/8,xx=x+dx*u,yy=y-h*(Math.sin(1.7*u)-u*.18*abs(j));
+        g.line(x+dx*(i-1)/8,y-h*(Math.sin(1.7*(i-1)/8)-(i-1)/8*.18*abs(j)),xx,yy,greens[lit+1]);
+        const s=(1-u)*z*.31+1;
+        g.line(xx,yy,xx-s,yy-2,greens[lit+(i>6?2:1)]);
+        g.line(xx,yy,xx+s,yy-2,greens[lit+(i>5?1:0)]);
+      }
+    }
+  }
+  function island(g,cx,cy,wide,rand) {
+    const radius=wide,height=radius*.179,deep=radius*.105;
+    const water=pal("11394b 185064 256876 6bc6ae b1eab6");
+    g.oval(cx+2,cy+deep+5,radius*1.08,height*1.08,water[1]);
+    g.oval(cx,cy+deep+2,radius*1.05,height,water[0]);
+    for(let j=0;j<radius*1.5;j++){
+      const a=rand()*PI,x=cx+cos(a)*(radius+rand()*17-3),y=cy+deep+sin(a)*(height+rand()*13);
+      g.bar(x,y,rand()*12,water[round(rand()*3)]);
+    }
+    // A broken ring of stone and turf with a moss fringe.
+    const rockface=pal("16343b 25434b 365057 5d665b 828563 9c9f69");
+    for(let x=-radius;x<=radius;x++){
+      const u=x/radius,y=cy+height*sqrt(Math.max(0,1-u*u))*.86;
+      const offset=1.8*sin(x*.072)+1.3*sin(x*.18+3);
+      const length=deep*(.94+.16*sin(x*.18))+rand()*2;
+      const k=floor(1.6+sin(x*.25)+rand()*.82);
+      g.rect(cx+x,cy+offset,1,y-cy+length+1,rockface[0]);
+      g.rect(cx+x,cy+offset,1,y-cy+length*.92,rockface[k]);
+      g.rect(cx+x,y-2+offset,1,2+rand()*deep*.59,greens[k?2:1]);
+    }
+    for(let i=0;i<90;i++){
+      const a=rand()*PI,x=cx+cos(a)*radius*(.91+rand()*.15);
+      const y=cy+(height*.98+rand()*6)*sin(a)+deep*(.38+rand()*.48);
+      rock(g,x,y,2+rand()**2*radius*.078,rand,round(rand()*.72));
+      if(rand()<.55)g.bar(x-3,y+3,3+rand()*10,water[3]);
+    }
+    for(let j=0;j<4;j++)g.oval(cx,cy+4-j*2,radius-j*2,height*(.95-.045*j),greens[j+1]);
+    for(let y=-height;y<=height;y++){
+      const spread=radius*sqrt(1-(y/height)**2);
+      for(let x=-spread;x<spread;x+=1+rand()*2.4){
+        const v=sin(.18*x+y*.17)*.46+cos(.08*x)*.32+rand();
+        const lit=x<0||y<-height*.38;
+        const k=clamp(floor((lit?4.7:3.7)+v),2,6);
+        g.bar(cx+x,cy+y,1+rand()*5,greens[k]);
+        if(rand()>.78)g.dot(cx+x+1,cy+y-1,greens[k+1]);
+      }
+    }
+    for(let j=0;j<19;j++){
+      const angle=rand()*PI;
+      g.oval(cx+cos(angle)*radius*.40+radius*.12,cy+3+sin(angle)*height*.3,radius*.15,height*.27,greens[2]);
+    }
+    const dots=rng(254);
+    for(let j=0;j<radius*1.4;j++){
+      const dx=radius*(dots()-.38),dy=height*(dots()*.52-.08);
+      const k=2+round(dots()*2);
+      g.bar(cx+dx,cy+dy,1+dots()*3,greens[k]);
+      if(!(j%9))grass(g,cx+dx,cy+dy,2+dots()*4,2,dots);
+    }
+    for(let i=0;i<radius*1.42;i++){
+      const u=rand()*2-1,y=cy+height*sqrt(1-u*u)*(rand()*2-1);
+      const x=cx+radius*u;
+      if(abs(u)<.24)continue;
+      const k=u<-.1||rand()<.28?4:2;
+      if(i%6===0)flower(g,x,y,Math.floor(rand()*flowers.length),rand);
+      else grass(g,x,y,2+rand()**2*7,k,rand);
+    }
+    for(const sign of [-1,1]){
+      for(let j=0;j<8;j++){
+        const x=cx+radius*sign*(.52+rand()*.39),y=cy+(rand()-.65)*height;
+        rock(g,x,y,rand()*radius*.047+3,rand,1);
+      }
+      fern(g,cx+radius*sign*.61,cy,10+rand()*6,rand,2);
+      fern(g,cx+radius*sign*.84,cy-4,7+rand()*5,rand,3);
+    }
+    const shrooms=pal("372139 864437 d85937 f38946 ffe096 fff9dc");
+    const mushroom=["..0000..",".032230.","02352320","02223220","01111110",".00440..","..0450..","..0440.."];
+    const shroomX=cx-radius*.49;
+    g.sprite(mushroom,shroomX-4,cy-.1*height-7,shrooms);
+    g.sprite(mushroom,shroomX+4,cy-.1*height-4,shrooms);
+    for(let i=0;i<12;i++)flower(g,cx+radius*(.25+rand()*.33),cy+rand()*height*.67,i%4,rand);
+  }
+  function edges(g,rand){
+    const {w,h}=g;
+    const lilies=pal("174848 247257 438953 79b451 bbcd5b");
+    for(const side of [-1,1]){
+      const e=side<0?0:w;
+      for(let i=0;i<27;i++){
+        const x=e-side*w*(.1+rand()*.24),y=h*(.86+rand()*.135),r=rand()*5+1;
+        g.oval(x,y+1,r+1,r*.6,lilies[0]);
+        g.oval(x,y,r,r*.48,lilies[2]);
+        g.bar(x-r*.56,y-r*.4,r,lilies[4]);
+        g.dot(x+2,y,lilies[0]);
+        if(i%7===0)g.sprite(["..1..","31113",".323."],x-2,y-4,flowers);
+      }
+      for(let j=0;j<43;j++){
+        const t=rand()**1.7,x=e-side*t*w*.27,y=h*(.885+t*.156+rand()*.07);
+        rock(g,x,y,w*(.02+rand()*.04),rand,0);
+        grass(g,x,y-4,5+rand()*21,1,rand);
+        if(j%5===0)fern(g,x,y,w*(.028+rand()*.036),rand,1);
+      }
+      for(let i=0;i<12;i++){
+        const t=rand(),x=e-side*w*t*.35;
+        bower(g,x,h*(.92+t*.17),w*(.033+.041*rand()),pal("0c2938 103e44 195046"),rand);
+      }
+      for(let i=0;i<35;i++){
+        const u=rand(),x=e-side*w*u*.27,y=h*(.90+u*.14+rand()*.04);
+        grass(g,x,y,4+rand()*9,2,rand);
+        if(i%3===0)flower(g,x,y,round(rand()*5),rand);
+      }
+    }
+  }
+
+  // Bark is painted along the direction of each actual limb. The cross section
+  // narrows from its live load to the load supported beyond the next junction.
+  const bark=pal("2e292f 412938 57313a 734136 955238 b46b3c d9904d f4b666 ffdb86");
+  function tube(g,path,r0,r1,z,seed,tint=bark){
+    const rand=rng(seed);
+    const steps=Math.ceil(path.slice(1).reduce((d,b,i)=>d+dist(b,path[i]),0)*z*1.4)+1;
+    const samples=[];
+    for(let i=0;i<=steps;i++){
+      const t=i/steps*z,p=point(path,t),R=Math.max(.56,mix(r0,r1,t)*(1+.035*sin(t*16+seed%41)));
+      samples.push({x:p.x,y:p.y,R,t});
+    }
+    for(const [size,off,k] of [[1.03,0,0],[.95,.004,1],[.85,.105,2],[.72,.21,3],
+                                 [.52,.39,4],[.33,.55,5],[.155,.70,6]]){
+      if(k>0&&r0*(1-size)<.38)continue;
+      for(const {x,y,R,t} of samples){
+        const shift=off*(.91+.08*sin(t*9+seed%27))*R;
+        const r=R*size+(k===0?.46:0);
+        g.oval(x-shift*.93,y-shift*.55,r,r,tint[k]);
+      }
+    }
+    if(r0<2.6)return;
+    // Irregular longitudinal streaks break up the bands of the bark.
+    for(let j=0;j<r0*1.9;j++){
+      const f=rand()*1.6-.81,begin=rand()*.94,end=begin+.08+rand()*.53;
+      const light=f<-.32,wt=rand();
+      const c=tint[light?(wt<.32?3:7):(wt<.55?1:4)];
+      for(const a of samples){
+        if(a.t<begin||a.t>end||a.R<1.65)continue;
+        const disp=a.R*(f+sin((a.t-begin)*13+j)*.054);
+        g.dot(a.x+disp,a.y+disp*.55,c);
+        if(a.R>7&&a.t>begin+.04&&a.t<end-.05&&j%4===0)g.dot(a.x+disp+1,a.y+disp*.55,c);
+      }
+    }
+  }
+  // Follow a continuous leading shoot through its joints. Each fibre is an
+  // offset of the same centreline with a taper derived from supported shoots.
+  function timber(g,sections,seed,isTrunk){
+    const rand=rng(seed^181);
+    const pts=[];
+    for(const part of sections){
+      const span=part.path.length-1;
+      const stop=part.z*span;
+      if(stop<.001)continue;
+      const n=Math.max(1,Math.ceil(stop));
+      for(let i=0;i<=n;i++){
+        if(!i&&pts.length)continue;
+        const t=part.z*i/n,q=point(part.path,t);
+        const taper=1-(1-ease((part.z-.66)/.34))*.88*(i/n)**2;
+        pts.push({...q,r:mix(part.r0,part.r1,t)*taper});
+      }
+    }
+    if(pts.length<2)return;
+    const N=pts.length-1,rad=pts[0].r;
+    for(let i=0;i<=N;i++){
+      const u=pts[i],j=6;
+      const a=pts[Math.max(0,i-j)],b=pts[Math.min(N,i+j)];
+      const length=dist(a,b)||1;
+      u.nx=(a.y-b.y)/length;
+      u.ny=(b.x-a.x)/length;
+      if(isTrunk&&i<13){
+        const w=(1-i/13)**1.5;
+        u.nx=mix(u.nx,1,w);u.ny*=1-w;u.r*=1+w*.25;u.y+=w*rad*.31;
+      }
+    }
+    function pos(i,f){
+      const a=pts[i];
+      return [a.x+a.nx*a.r*f,a.y+a.ny*a.r*f];
+    }
+    const left=pts.map((a,i)=>pos(i,-1.05));
+    const right=pts.map((a,i)=>pos(i,1.05)).reverse();
+    g.polygon(left.concat(right),bark[0]);
+    const from=sections[0].path[0],to=sections[0].path.at(-1);
+    const vein=rand()*TAU,dir=!isTrunk&&from.y-to.y<(to.x-from.x)*.63?-1:1;
+    for(const [edge,shade] of [[.91,1],[.71,2],[.49,3],[.05,4],[-.35,5],[-.55,6],[-.76,4]]){
+      const contour=pts.map((a,i)=>pos(i,-.91*dir));
+      for(let i=N;i>=0;i--){
+        const f=edge+(.09*sin(i*.162+vein+edge)+.052*sin(i*.34+edge*5))*(1-abs(edge));
+        contour.push(pos(i,f*dir));
+      }
+      g.polygon(contour,bark[shade]);
+    }
+    // Anchor each group of streaks to a piece of wood. Extending the tip
+    // must not reshuffle the bark on sections that have already grown.
+    for(let base=0;base<N;base+=28){
+      const texture=rng(seed^(base*1737));
+      for(let j=0;j<Math.max(6,28*pts[base].r/21);j++){
+        const a=base+floor(texture()*28),b=Math.min(N,a+floor(3+texture()*21));
+        const f=texture()*1.6-.75;
+        const c=bark[f<-.22?(texture()>.47?7:3):texture()<.48?1:4];
+        for(let i=a;i<b;i++){
+          if(pts[i].r<1.9)continue;
+          const u=(i-a)/(b-a);
+          const p=pos(i,(f+.12*sin(u*4))*dir);
+          const q=pos(i+1,(f+.12*sin((u+1/(b-a))*4))*dir);
+          g.line(...p,...q,c);
+        }
+      }
+    }
+    for(let k=0;k<N;k+=7+floor(rand()*28)){
+      const u=pts[k];
+      if(u.r<4.7||rand()<.5)continue;
+      const p=pos(k,(-.74+rand()*.86)*dir);
+      const rad=u.r*.24;
+      for(let i=0;i<3;i++)g.oval(p[0],p[1]+(1-i)*.56,rad*(1-i*.32),rad*(1.6-i*.47),bark[[2,5,1][i]]);
+    }
+  }
+
+  function rootFlare(g,goal,rad,islandWidth,s){
+    const r=rng(9359),startY=goal.y-rad*1.52;
+    for(let k=0;k<6;k++){
+      const dir=k%2?1:-1;
+      const side=dir*(.88-(k>>1)*.38);
+      const span=dir*(.45+r()*.55)*Math.min(islandWidth*.43,rad*3.4)*(1-.09*k);
+      const landing=goal.y+3+rad*(.19+.086*k);
+      const path=[];
+      for(let j=0;j<=16;j++){
+        const u=j/16;
+        path.push({x:goal.x+rad*side*.84+span*u**2+dir*sin(u*6)*rad*.13,
+          y:mix(startY+rad*k*.19,landing,u**.87)+rad*sin(u*PI*3)*.052});
+      }
+      timber(g,[{path,r0:rad*(.23+.092*r()),r1:.32,z:Math.min(1,s)}],k*71+172,false);
+    }
+    for(let j=0;j<75;j++){
+      const x=goal.x+(r()-.5)*rad*5,y=goal.y+rad*.7+r()*6+sin(x*.29)*1.55;
+      g.bar(x,y,r()*3+1,greens[2+round(r()*3)]);
+      if(j%5===0)grass(g,x,y,1+r()*5,2,r);
+    }
+  }
+
+  function twine(g,p,q,r,seed,z=1) {
+    const rand=rng(seed),k=rand()>.5?1:-1,n=7;
+    const path=[];
+    for(let i=0;i<=n;i++){
+      const u=i/n;
+      path.push({x:mix(p.x,q.x,u)+sin(PI*u)*r*k*1.35,y:mix(p.y,q.y,u)+sin(PI*u)*r*.77});
+    }
+    tube(g,path,r,.55,z,seed);
+  }
+  const leafPalettes=[
+    pal("113c3a 18513f 206541 347b3e 53933d 77b13c 9bca46 c3dd5b e6ee79 fff6aa"),
+    pal("143e3e 185546 1d694a 29834b 46a04d 70b544 97ca46 c5e354 e1ed6c fff6a1"),
+    pal("333d31 5c4a30 816032 a77a36 c99241 e2aa49 f8c561 ffda74 ffea94 fff3b7"),
+    pal("12363a 19483c 1b5745 26654b 367e4d 549a4f 79ac4c 99c85b c0dc72 f6eb93")
+  ];
+  // Groups of overlapping lobes form a stepped light/dark silhouette. Small
+  // leaf strokes follow their local light boundary, never an image template.
+  function puff(g,x,y,rx,ry,inks,light,seed){
+    const r=rng(seed),tone=k=>inks[clamp(k+light,0,9)];
+    if(rx<1||ry<1)return;
+    const lumps=[];
+    for(let j=0;j<17;j++){
+      const a=j*TAU/17,rr=.62+r()*.47;
+      lumps.push([rx*rr*cos(a),ry*rr*sin(a),(.12+r()*.39)*rx,(.16+r()*.42)*ry]);
+    }
+    const disk=(dy,dx,f,k)=>{
+      g.oval(x+dx,y+dy,rx*.8*f,ry*.76*f,tone(k));
+      for(const [a,b,w,h] of lumps)g.oval(x+dx+a*f,y+dy+b*f,w*f,h*f,tone(k));
+    };
+    disk(ry*.12,1,1,0);disk(0,0,1,1);disk(-ry*.12,-rx*.047,.94,2);
+    disk(-ry*.23,-rx*.09,.79,3);
+    // Fan-shaped planes, shaded separately, read as foliage even at 1×.
+    for(let j=0;j<rx*1.85;j++){
+      const theta=r()*TAU,s=sqrt(r());
+      const a=cos(theta)*s,b=sin(theta)*s;
+      const xx=x+rx*a,yy=y+ry*b;
+      const k=clamp(Math.floor(3.4-b*2.1-a*1.1+r()*1.7),1,7);
+      const w=(.10+.25*r())*rx,h=(.1+.31*r())*ry;
+      g.oval(xx,yy,w,h,tone(k-1));
+      g.oval(xx-1,yy-1,w*.93,h*.83,tone(k));
+      if(k>=4)g.bar(xx-w*.45,yy-h,w*.64,tone(k+1));
+    }
+    for(let i=0;i<rx*ry*.31+rx*2;i++){
+      const a=r()*TAU,u=sqrt(r())*1.14,dx=cos(a)*u,dy=sin(a)*u;
+      const px=x+dx*rx,py=y+dy*ry,k=clamp(floor(4.7-dy*2.25-dx*1.3-u*.84+r()*2.3),1,8);
+      const spread=1+r()*2.35;
+      if(r()<.27&&i%4===0){
+        g.dot(px+1,py+1,tone(k-2));g.dot(px,py,tone(k+1));
+      }else{
+        g.bar(px,py+1,spread,tone(k-2));g.bar(px-1,py,spread,tone(k));
+        if(i%3===0)g.bar(px,py-1,spread*.72,tone(k+1));
+      }
+    }
+    for(let j=0;j<rx*.78;j++){
+      const f=r()*TAU,k=cos(f)+sin(f)<0?6:3;
+      const w=cos(f)*1.1,h=sin(f)*1.12;
+      const px=x+w*rx,py=y+h*ry;
+      const sx=w*6,sy=h*4;
+      g.line(px,py,px+sx,py+sy,tone(k-2));
+      g.oval(px+sx,py+sy,1.42,1.1,tone(k+1));
+      g.dot(px+sx-1,py+sy-1,tone(k+2));
+    }
+    if(light>=0&&rx>8)for(let k=0;k<rx*.19;k++){
+      const a=r()*2-1,b=r()*1.5-.8,xx=x+rx*a,yy=y+ry*b;
+      const tip=tone(7+(k%3));
+      g.bar(xx-2,yy,2,tip);g.dot(xx+1,yy-1,tip);g.dot(xx,yy+1,tone(5));
+      if(k%3===1)g.dot(xx-1,yy-1,tone(9));
+    }
+  }
+
+  // The bud, fruit and seed sprites are attached only to actual records.
+  const sprites={
+    bud:{c:pal("163d35 398749 72c94a b9ea58 f1ff95"),s:[
+      "...........0000","..........03440",".........032230",".........022110","00000...021100.","043330..0100...","03222200010....",".011111010.....","...0000010.....",".......010.....",".......010.....",".......000....."]},
+    fruit:{c:pal("382733 72253b b93237 f25437 ff9e4c fff6a0 6ea33c a4dc39"),s:[
+      "......00..0000","......00.07760",".......007660.","...000.06000..","..0433003330..",".044433333320.","0455433333320.","0454333333320.","0433333333220.","0233333332210.",".02333322210..",".01222221110..","..011110110...","...0000.00...."]},
+    seed:{c:pal("39263a 804434 c6793d fac35a fff1a8"),s:[
+      ".......0000",".....003440","....0334420","...03444320","..034433210",".0344333210","0344332210.","033322210..","02222110...","0111100....",".0000......"]}
+  };
+  function pinRecords(items,goal,base,density){
+    const places=[];
+    const room=8+11/density;
+    for(const t of items)for(const kind of t.icons){
+      const dx=t.x>base.w*.60?-1:1,dy=kind==="bud"?-1:1;
+      let best=null;
+      for(const [i,[a,b]] of [[15,15],[-16,15],[23,9],[-23,9],[10,23],[-10,23],
+            [27,0],[-27,0],[22,-14],[-22,-14],[28,14],[-28,14]].entries()){
+        const q={x:round(t.x+a*dx),y:round(t.y+b*dy)};
+        let cost=i;
+        if(q.x<11||q.x>base.w-11||q.y<10||q.y>base.h-10)cost+=800;
+        if(Math.abs(q.x-goal.x)*density<62&&q.y>=goal.y-9/density)cost+=140;
+        for(const v of items){
+          cost+=Math.max(0,room-dist(q,v))*8;
+          // Keep fruit clear of the centre of the underlying wood.
+          for(let j=3;j<v.path.length;j+=5){
+            if(dist(q,v.path[j])<7){cost+=6;break}
+          }
+        }
+        for(const p of places)cost+=Math.max(0,17-dist(p,q))*14;
+        if(!best||cost<best.cost)best={...q,kind,index:t.index,cost};
+      }
+      places.push(best);
+    }
+    return places;
+  }
+  function record(g,t,p){
+    const {kind,x,y}=p,glyph=sprites[kind];
+    const end=y+(kind==="bud"?4:-6);
+    g.line(t.x,t.y,x,end,bark[1],1.7);
+    g.line(t.x,t.y-1,x,end-1,bark[6]);
+    g.sprite(glyph.s,x-7,y-7,glyph.c);
+  }
+  function create(data,map) {
+    const density=Math.min(3.5,Math.max(1,round(Math.min(map.width/448,map.height/342)*2)/2));
+    const w=round(map.width/density),h=round(map.height/density);
+    const world=p=>({x:(p.x/map.width+.5)*w,y:(p.y/map.height+.5)*h});
+    const goal=world(map.goal),base=new Pixels(w,h);
+    const horizon=round(h*.592),rand=rng(241);
+    const islandWidth=Math.min(w*.32,Math.max(w*.212,h*.38),goal.x-12,w-goal.x-12);
+    sky(base,horizon,rand);woodland(base,horizon,rand);water(base,horizon,rand);
+    island(base,goal.x,goal.y,islandWidth,rand);
+    edges(base,rand);
+    const nf=Object.values(data.fruits),nb=Object.values(data.buds),ns=Object.values(data.seeds);
+    const items=map.all.map(t=>{
+      const x=world(t),icons=[];
+      const fruits=nf.filter(f=>f.node===t.n.id);
+      if(nb.some(b=>b.node===t.n.id&&["new","sleep"].includes(b.action)))icons.push("bud");
+      if(fruits.length)icons.push("fruit");
+      if(ns.some(s=>fruits.some(f=>f.id===s.fruit)&&!s.sprout))icons.push("seed");
+      return {...x,index:t.index,parent:t.parent?.index??-1,branch:t.n.branch,seed:t.seed,
+              path:t.path.map(world),state:t.n.state,icons};
+    });
+    const xs=items.map(t=>t.x),rise=goal.y-Math.min(...items.map(t=>t.y));
+    const spread=Math.max(goal.x,...xs)-Math.min(goal.x,...xs);
+    const slender=ease((.76-spread/rise)/.60)*ease((items.length-3)/5);
+    const records=pinRecords(items,goal,base,density);
+    // Resolve the leading shoot once so that branches keep the same join
+    // and grain when a later question continues the main line.
+    const leader=map.all.map(t=>{
+      let best;
+      for(const child of t.children){
+        if(!best||!child.n.branch||(best.n.branch&&child.size>best.size))best=child;
+      }
+      return best?.index??-1;
+    });
+    return {base,goal,items,records,leader,islandWidth,rise,slender,unit:map.unit/density,density};
+  }
+  const ease=x=>{const t=clamp(x,0,1);return t*t*(3-2*t)};
+  // A shoot begins at the moving tip. As its first child extends, keep the
+  // old leaf fans and progressively replace them with smaller interior ones.
+  function crown(front,clumps,sprays,t,origin,scene,width,maturity,growth,age,end){
+    const {goal,unit,slender,rise}=scene;
+    const w=end?1-maturity:maturity;
+    if(w<=0||(!end&&t.index===0)||!growth)return;
+    const main=!t.branch,stopped=t.state==="stopped";
+    const r=rng(t.seed+712);
+    // On a long unbranched stem, leave the lower bole exposed and put
+    // broader fans of foliage near the crown.
+    const h=clamp((goal.y-origin.y)/rise,0,1),fan=slender*ease((h-.25)/.46);
+    const spread=1+slender*(.08+sin(PI*ease((h-.26)/.84))*.67);
+    const cover=end?1:mix(1,.05+.95*ease((h-.22)/.34),slender);
+    const size=(end?1:main?.64:.74)*(stopped?.74:1)*age;
+    const detail=mix(Math.min(1,.55+unit*.88),1,slender);
+    const L=clamp((17+clamp(unit,.5,1.46)*18)*size,10,47)*growth*Math.sqrt(w)*cover*detail*(1+.21*fan);
+    if(L<1.5)return;
+    const tone=stopped?leafPalettes[2]:leafPalettes[t.seed%2];
+    const light=main&&end?1:t.state==="hold"?-1:0;
+    const n=main&&end?8:stopped?3:end?6:slender>.3?5:4;
+    const slope=t.x<goal.x?-1:1;
+    for(let k=0;k<n;k++){
+      const a=PI*(k+.24+r()*.5)/n;
+      const factor=.58+r()*.67;
+      const dx=L*spread*(cos(a)*1.24+(main?0:slope*.39))*factor;
+      const dy=L*(sin(a)*.78+.12)*factor;
+      const q={x:origin.x+dx,y:origin.y-dy};
+      const radius=L*(.46+r()*.49);
+      const c={...q,rx:radius,ry:radius*(.48+r()*.26),tone,light:light+(k===0?-1:0),seed:t.seed+k*317};
+      clumps.push(c);
+      if(end||k%2===0||slender>.18)sprays.push({t:origin,q,r:Math.min(width*.72,L*.105),seed:t.seed+k*941});
+      if(k%2===1){
+        front.push({...c,x:q.x+dx*.25,y:q.y-dy*.26-1,rx:radius*.86,ry:radius*(.32+r()*.25),seed:t.seed+82+k});
+      }
+    }
+  }
+  // Texture on long runs of wood. The tiny spurs carry no node or fruit.
+  function scarLeaves(front,clumps,sprays,t,step){
+    const path=t.path,length=dist(path[0],t);
+    if(length<68)return;
+    const r=rng(t.seed^1687);
+    const count=length>135?2:1;
+    for(let j=0;j<count;j++){
+      const u=(j+.87+r()*.28)/(count+1.1);
+      const size=ease((step-u*.72-.06)/.36);
+      if(size<.03)continue;
+      const p=point(path,u),a=point(path,u-.06),b=point(path,u+.06);
+      const handed=b.x-a.x>0?1:-1;
+      const sign=Math.abs(b.y-a.y)>Math.abs(b.x-a.x)?(r()<.5?-1:1):handed;
+      const spread=Math.min(length*.22,23)*size;
+      const q={x:p.x+sign*spread*(.45+r()*.75),y:p.y-spread*(.85+r()*.52)};
+      sprays.push({t:p,q,seed:t.seed+j*501,r:spread*.105});
+      const tone=leafPalettes[t.seed%2];
+      const k=spread*(.47+r()*.28);
+      const c={...q,rx:k,ry:k*.61,tone,light:-1,seed:t.seed+127+j};
+      clumps.push(c);
+      front.push({...c,x:q.x-k*.34,y:q.y-k*.31,rx:k*.88,ry:k*.53,light:0,seed:c.seed+117});
+      if(k>6){
+        const tip={x:mix(p.x,q.x,.64)-sign*k*.92,y:q.y-k*.15};
+        sprays.push({t:point([p,q],.46),q:tip,seed:t.seed,r:1});
+        front.push({...c,...tip,rx:k*.58,ry:k*.38,light:0,seed:c.seed+69});
+      }
+    }
+  }
+
+  function render(scene,step){
+    const {base,items,goal,islandWidth}=scene;
+    const g=new Pixels(base.w,base.h,base.data);
+    const s=clamp(step,0,items.length);
+    const count=Math.ceil(s);
+    if(count===0)return g;
+    const load=new Array(count).fill(0),children=new Array(count).fill(0);
+    for(let i=count-1;i>=0;i--){
+      const parent=items[i].parent;
+      load[i]+=Math.min(1,s-i);
+      if(parent>=0){load[parent]+=load[i];children[parent]+=Math.min(1,s-i)}
+    }
+    const baseRadius=Math.min(22,1.2+Math.sqrt(s)*4.05)*Math.min(1.1,g.h/355);
+
+    const width=load.map((n,i)=>baseRadius*(.075+.74*Math.pow(Math.max(.024,(n-.65)/s),.62))*
+                                       (items[i].branch?.74:1));
+    const clumps=[],front=[],sprays=[];
+    for(let i=0;i<count;i++){
+      const t=items[i],phase=s-i;
+      const p=point(t.path,ease(phase/.72));
+      const age=.61+.39*ease((s-1)/2);
+      const maturity=ease((children[i]-.08)/.91);
+      const growth=Math.sqrt(ease((phase-.50)/.5));
+      for(const end of [false,true]){
+        crown(front,clumps,sprays,t,p,scene,width[i],maturity,growth,age,end);
+      }
+      scarLeaves(front,clumps,sprays,t,phase);
+    }
+    for(const c of clumps)puff(g,c.x,c.y,c.rx,c.ry,leafPalettes[3],c.light-1,c.seed);
+    for(const a of sprays)twine(g,a.t,a.q,a.r,a.seed);
+    const {leader}=scene;
+    for(let i=count-1;i>=0;i--){
+      if(i>0&&leader[items[i].parent]===i)continue;
+      const chain=[];
+      for(let j=i;j!==-1&&j<count;j=leader[j]){
+        const t=items[j],r0=j===0?baseRadius:width[t.parent];
+        const radius=j===i&&i>0?Math.max(width[i],r0*.64):r0;
+        chain.push({path:t.path,r0:radius,r1:width[j],z:ease((s-j)/.72)});
+      }
+      timber(g,chain,items[i].seed,!i);
+    }
+    rootFlare(g,goal,baseRadius,islandWidth,s);
+    for(const c of front)puff(g,c.x,c.y,c.rx,c.ry,c.tone,c.light,c.seed);
+    const tufts=rng(622);
+    for(let i=0;i<54;i++){
+      const x=goal.x+(tufts()-.5)*baseRadius*2.95;
+      const y=goal.y+baseRadius*(.42+.33*tufts()-.11*cos(x*.26))+1;
+      if(i%4)g.bar(x,y,1+tufts()*3,greens[1+round(tufts()*2)]);
+      else grass(g,x,y,2+tufts()*3,2,tufts);
+    }
+    const r=rng(716);
+    for(let i=0;i<24;i++){
+      const x=goal.x+(r()-.5)*islandWidth*.85;
+      if(abs(x-goal.x)<baseRadius*.72)continue;
+      const y=goal.y+5+r()*12;
+      if(i%3===0)flower(g,x,y,i%6,r);else grass(g,x,y,3+r()*5,2,r);
+    }
+    for(const p of scene.records)if(s-p.index>=.92)record(g,items[p.index],p);
+    return g;
+  }
+  return {create,render};
+})();
+if(typeof module==="object"&&module.exports)module.exports=Landscape;
+</script>
+<script>"use strict";
+// A reading order, independent of the window. The centre lane is reserved
+// for the trunk. A branch on the right eventually joins a main question.
+// Side explorations that do not feed a later main question stay on the left.
+const Routes = (() => {
+  const {clamp,topology}=Growth;
+  function brief(n){
+    const text=(n.summary||n.decision?.reason||n.question).replace(/\s+/g," ").trim();
+    if(n.summary||Array.from(text).length<=30)return text;
+    // A decimal point in a measurement is not a sentence boundary.
+    return text.match(/^.{7,60}?(?:[.!?](?=\s|$)|[\u3002\uff1f\uff01])/u)?.[0]||text;
+  }
+
+  function organize(nodes){
+    const graph=topology(nodes);
+    const {all,p,trunk}=graph;
+    trunk.forEach((t,i)=>{t.step=i+1});
+    for(const t of all){
+      t.next=[];
+      t.inputs=t.n.parents.map(id=>p.get(id));
+      for(const a of t.inputs)a.next.push(t);
+    }
+    for(let i=all.length-1;i>=0;i--){
+      const t=all[i];
+      t.lane=0;
+      if(!t.n.branch)continue;
+      for(const b of t.next){
+        const target=b.n.branch?b.join:b;
+        if(target&&(!t.join||target.step<t.join.step))t.join=target;
+      }
+      t.lane=t.join?1:-1;
+    }
+    return graph;
+  }
+
+  // Each row can hold one question per lane. All incoming edges, including
+  // secondary parents, must start in earlier rows. A branch needed for an
+  // earlier join takes precedence, with insertion order breaking ties.
+  function schedule(g){
+    const ready=[[],[],[]];
+    const before=(a,b)=>(a.join?.step||0)-(b.join?.step||0)||a.index-b.index;
+    const add=t=>ready[1+t.lane].push(t);
+    for(const t of g.all){
+      t.pending=t.inputs.length;
+      if(!t.pending)add(t);
+    }
+    let row=0;
+    while(ready.some(q=>q.length)){
+      const chosen=ready.filter(q=>q.length).map(q=>{
+        let first=0;
+        for(let i=1;i<q.length;i++)if(before(q[i],q[first])<0)first=i;
+        return q.splice(first,1)[0];
+      });
+      for(const t of chosen){
+        t.row=row;
+        for(const b of t.next)if(!--b.pending)add(b);
+      }
+      row++;
+    }
+    return row;
+  }
+
+  function layout(nodes,w,h,reader=false,mainOnly=false,available=w){
+    const graph=organize(nodes);
+    const {trunk}=graph;
+    const all=mainOnly?trunk:graph.all;
+    const single=mainOnly||trunk.length===all.length;
+    const left=all.some(t=>t.lane===-1),right=all.some(t=>t.lane===1);
+    const natural=280+(Number(left)+Number(right))*352+32;
+    // A narrow reading column is based on the whole workspace, not a
+    // drawer opening and closing. Full overview keeps the lane structure.
+    const column=reader&&(available<natural||w<640);
+    const stacked=column||single;
+    const cw=column?clamp(w-(single?38:68),216,420):single?(reader?clamp(w-58,280,448):448):280;
+    const ch=108,gx=72,gy=column?24:34;
+    const rows=stacked?all.length:schedule(graph);
+    const first=stacked?0:Math.min(...all.map(t=>t.lane));
+    const last=stacked?0:Math.max(...all.map(t=>t.lane));
+    const cols=last-first+1;
+    const width=column&&!single?cw+50:(cols-1)*(cw+gx)+cw+36;
+    const height=(rows-1)*(ch+gy)+ch;
+    for(const [i,t] of all.entries()){
+      if(stacked)t.row=i;
+      t.col=stacked?0:t.lane-first;
+      t.x=column&&!single?(t.n.branch?23:10):(t.col-(cols-1)/2)*(cw+gx);
+      t.y=(t.row-(rows-1)/2)*(ch+gy);
+    }
+    const fit=Math.min(1,Math.max(80,w-32)/width,Math.max(80,h-158)/height);
+    const map={...graph,all,width,height,cw,ch,gx,gy,rows,cols,column,single,reader,mainOnly,fit,natural};
+    const edges=[];
+    for(const b of all){
+      for(const a of mainOnly?(b.parent?[b.parent]:[]):b.inputs){
+        const kind=!b.n.branch?(a===b.parent?"trunk":"join"):b.lane===1?"return":"side";
+        const line=route(map,a,b,a!==b.parent);
+        edges.push({a,b,kind,line});
+      }
+    }
+    map.edges=edges.sort((a,b)=>Number(a.kind==="trunk")-Number(b.kind==="trunk"));
+    return map;
+  }
+
+  // Horizontal segments run through the space between rows or stay in
+  // adjacent gutters. The trunk is never displaced by a long side branch.
+  function route(g,a,b,extra){
+    const hw=g.cw/2,hh=g.ch/2;
+    const {x,y}=a,X=b.x,Y=b.y;
+    const bottom=[x,y+hh],top=[X,Y-hh-3];
+    if(g.column&&!g.single){
+      if(a.row+1===b.row&&x===X&&!extra)return [bottom,top];
+      const main=!b.n.branch&&!extra;
+      const lane=-hw+(main?-18:extra?-10:-2),port=main?-22:extra?-6:8;
+      return [[x-hw,y+24],[lane,y+24],[lane,Y+port],[X-hw-3,Y+port]];
+    }
+    if(x===X){
+      if((!a.n.branch&&!extra)||b.row===a.row+1||
+        !g.all.some(t=>t.col===a.col&&a.row<t.row&&t.row<b.row))return [bottom,top];
+      const s=a.lane||-1,lane=x+s*(hw+(extra?18:12));
+      return [[x+s*hw,y+14],[lane,y+14],[lane,Y-14],[X+s*(hw+3),Y-14]];
+    }
+    const s=Math.sign(X-x);
+    if(!a.n.branch){
+      const lane=x+s*(hw+20+(a.step%3)*6);
+      return [[x+s*hw,y+18],[lane,y+18],[lane,Y-22],[X-s*(hw+3),Y-22]];
+    }
+    if(!b.n.branch){
+      const lane=X-s*(hw+g.gx-20-(b.step%3)*6);
+      return [[x+s*hw,y+18],[lane,y+18],[lane,Y],[X-s*(hw+3),Y]];
+    }
+    const lane=x+s*(hw+13),gap=Y-hh-g.gy/2;
+    return [[x+s*hw,y+18],[lane,y+18],[lane,gap],[X,gap],top];
+  }
+
+  function draw(c,g,key,scale){
+    const colors={trunk:"#206349",join:"#208575",return:"#60a69a",side:"#8c9e96"};
+    const drawEdge=(edge,near)=>{
+      const {b,kind,line}=edge,main=kind==="trunk";
+      const color=near&&!main?"#197a67":colors[kind];
+      const thick=(main?3.2:near?2.5:kind==="join"?2:1.6)/Math.max(.68,Math.min(1,scale));
+      const tip=line.at(-1),before=line.at(-2);
+      c.beginPath();c.moveTo(...line[0]);
+      for(let i=1;i<line.length-1;i++)c.arcTo(...line[i],...line[i+1],8);
+      c.lineTo(...tip);
+      c.strokeStyle="#f5f7f3";c.lineWidth=thick+4;c.stroke();
+      c.strokeStyle=c.fillStyle=color;
+      c.lineWidth=thick;
+      if(!main&&["open","hold"].includes(b.n.state))c.setLineDash([5,5]);
+      c.stroke();c.setLineDash([]);
+      const angle=Math.atan2(tip[1]-before[1],tip[0]-before[0]);
+      c.save();c.translate(...tip);c.rotate(angle);
+      const d=main?9:7;
+      c.beginPath();c.moveTo(.5,0);c.lineTo(-d,-d*.57);c.lineTo(-d,d*.57);c.closePath();c.fill();
+      c.restore();
+    };
+    c.save();c.lineCap="round";c.lineJoin="round";
+    const near=[],main=[];
+    for(const edge of g.edges){
+      if(edge.kind==="trunk")main.push(edge);
+      else if(edge.a.n.id===key||edge.b.n.id===key)near.push(edge);
+      else drawEdge(edge,false);
+    }
+    for(const edge of near)drawEdge(edge,true);
+    for(const edge of main)drawEdge(edge,false);
+    c.restore();
+  }
+  return {layout,brief,route,draw};
+})();
+if(typeof module==="object"&&module.exports)module.exports=Routes;
+</script>
+<script>"use strict";
+(()=>{
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const {tree,web,examples}=JSON.parse($("#payload").textContent);
+const val=Object.values, last=x=>val(x).slice(-1)[0], esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const icons={
+  up:"M5 4h14M12 9v12m-6-6 6-6 6 6",
+  grow:"M6 4l13 8-13 8Z",pause:"M7 5h3v14H7ZM14 5h3v14h-3Z",
+  forest:"M2 17 7 8l5 9ZM7 17v4M10 13l5-10 7 14H12M16 17v4",
+  route:"M5 7v10m2-5c7 0 4-7 10-7M7 12c7 0 4 7 10 7M3 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+  review:"M4 4v6h6M4 10a8.5 8.5 0 1 1 .9 6M12 7v5l4 2",
+  chart:"M4 3v17h17M8 16v-5m5 5V5m5 11V9",
+  goal:"M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5m0 5 8-8m-4 4V4l4-2v2h2l-2 4Z",
+  bud:"M12 21v-9M6 21h12M12 16Q2 17 2 8q10-1 10 8M12 12Q11 3 22 3q1 9-10 9",
+  fruit:"M12 8C6 5 2 9 4 15Q6 23 12 20Q18 23 20 15C22 9 18 5 12 8ZM12 8Q11 4 9 3M13 6Q13 2 19 2Q18 6 13 6M7 13q0-1 1-2",
+  seed:"M20 3C20 11 18 19 11 21C6 22 2 18 3 13C5 6 13 4 20 3ZM7 17q4-5 8-8",
+  check:"M4 12l5 5L20 6",alert:"M12 3 2 20h20Zm0 6v5m0 3v.1",
+  close:"M5 5l14 14M5 19 19 5",down:"m6 9 6 6 6-6",left:"m15 6-6 6 6 6",right:"m9 6 6 6-6 6",
+  plus:"M4 12h16M12 4v16",minus:"M4 12h16",focus:"M3 12h3m12 0h3M12 3v3m0 12v3M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+  fit:"M3 9V3h6M15 3h6v6M3 15v6h6m6 0h6v-6",
+  offline:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",live:"M3 5h18v12H3ZM8 21h8m-4-4v4m-5-10 3 2 6-5",
+  doc:"M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6m-6 4h5",panel:"M3 4h18v16H3Zm11 0v16",
+  list:"M4 6h.1M8 6h13M4 12h.1M8 12h13M4 18h.1M8 18h13",
+  info:"M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v5m0-9v.2",
+  stop:"M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M9 12h6",
+  merge:"M6 3v18m-4-4 4 4 4-4M18 3v4c0 6-12 2-12 8"
+};
+const icon=name=>`<svg viewBox="0 0 24 24" class="ico ${name}" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
+const btn=(action,text,glyph="",cl="",id="",desc="")=>`<button type="button" data-act="${action}" data-id="${esc(id)}" class="${cl}" ${desc?'aria-label="'+esc(desc)+'" title="'+esc(desc)+'"':""}>${glyph?icon(glyph):""}${text}</button>`;
+const states={done:"Done",stopped:"Stopped",open:"Open",current:"Current",hold:"Deferred",merged:"Merged"};
+const actions={new:"New bud",grown:"Branched",sleep:"Dormant",answered:"Answered",withdrawn:"Withdrawn",linked:"Linked"};
+const tag=(name,label,glyph="")=>`<span class="tag ${name}">${glyph?icon(glyph):""}${esc(label)}</span>`;
+const status=n=>tag(n.state,states[n.state]);
+const block=(title,body,glyph)=>`<section class="block"><h3>${glyph?icon(glyph):""}${esc(title)}</h3>${body}</section>`;
+const mini=s=>`<p class="sub">${esc(s)}</p>`;
+const para=s=>`<p>${esc(s)}</p>`;
+const risk=o=>o.risks?.length?tag("warn","Needs review "+o.risks.join(", "),"alert"):"";
+const row=html=>`<div class="row">${html}</div>`;
+const nf=v=>Number(v.toPrecision(6)).toLocaleString("en-US",{maximumSignificantDigits:6});
+const fmtDate=d=>new Intl.DateTimeFormat("sv-SE",{timeZone:tree.config.zone}).format(new Date(d));
+const drawer=$("#drawer"),stage=$("#stage"),panel=$("#panel"),canvas=$("#terrain"),ctx=canvas.getContext("2d");
+const dialog=$("#sheet"),sheet=$("#sheet-body"),detail=$("#detail");
+const keyPrefix="rt.v2."+tree.config.project;
+const storage={
+  get(k){try{return localStorage.getItem(keyPrefix+k)}catch{return null}},
+  set(k,v){try{localStorage.setItem(keyPrefix+k,v);return true}catch{return false}},
+  remove(k){try{localStorage.removeItem(keyPrefix+k)}catch{}}
+};
+let s=tree,selection=tree.nodes[tree.focus]?tree.focus:tree.trunk,forest=true,
+    draft=[],map,hover=null,tracing=true,scale=1,minScale=.2,pan={x:0,y:0},w,h,dpr,markers=[],timer,locked=false;
+let mainOnly=false,branchBookmark=null,autoHidden=false;
+const known={bud:"buds",fruit:"fruits",seed:"seeds"};
+const has=(table,key)=>Object.prototype.hasOwnProperty.call(table,key);
+const nonempty=(str,max)=>typeof str==="string"&&str.trim().length>0&&str.length<=max;
+let damagedDraft=false;
+function attach(ev){
+  if(!ev||!has(known,ev.op)||typeof ev.id!=="string"||!/^[BFS][a-f0-9]{16}$/.test(ev.id))return false;
+  const group=known[ev.op],prior=s[group][ev.id];
+  if(prior)return Object.keys(ev).every(k=>k==="op"||JSON.stringify(prior[k])===JSON.stringify(ev[k]));
+  const item={id:ev.id,staged:true,risks:[]};
+  if(ev.op==="seed"){
+    if(!has(s.fruits,ev.fruit)||!nonempty(ev.question,500)||!nonempty(ev.test,500))return false;
+    Object.assign(item,{question:ev.question,test:ev.test,fruit:ev.fruit,risks:s.fruits[ev.fruit].risks});
+  }else{
+    if(!has(s.nodes,ev.node))return false;
+    item.node=ev.node;
+    if(ev.op==="bud"){
+      if(!nonempty(ev.text,500))return false;
+      Object.assign(item,{text:ev.text,action:"new",history:[]});
+    }else{
+      if(!has(s.reviews,ev.review)||!nonempty(ev.title,80)||!nonempty(ev.value,500)
+        ||!Array.isArray(ev.sources)||!ev.sources.length||!ev.sources.every(k=>typeof k==="string"&&has(s.evidence,k)))return false;
+      Object.assign(item,{title:ev.title,value:ev.value,review:ev.review,sources:ev.sources,risks:ev.sources.filter(k=>s.risks[k])});
+    }
+  }
+  s[group][ev.id]=item;
+  draft.push(ev);
+  return true;
+}
+if(!web){
+  try{
+    const data=JSON.parse(storage.get(".draft")||"[]");
+    if(!Array.isArray(data)||data.length>100)damagedDraft=true;
+    else for(const event of data)if(!attach(event))damagedDraft=true;
+  }catch{damagedDraft=true}
+}
+function notice(message){
+  const toast=$("#toast");toast.textContent=message;toast.hidden=false;
+  clearTimeout(timer);timer=setTimeout(()=>toast.hidden=true,3600);
+}
+const openSheet=(title,html)=>{
+  $("#sheet-title").textContent=title;
+  sheet.innerHTML=html;
+  if(!dialog.open)dialog.showModal();
+  sheet.scrollTop=0;
+};
+const nodeLink=(id,label="")=>{
+  const n=s.nodes[id];
+  return btn("select",`<b>${esc(id)}</b><span>${esc(label||n.title)}</span>${status(n)}${icon("right")}`,"","linkrow",id);
+};
+const evLink=id=>btn("evidence",`<span>${esc(s.evidence[id].title)}</span>${icon("right")}`,s.risks[id]?"alert":"doc","linkrow",id);
+const evidenceOf=n=>val(s.evidence).filter(e=>e.node===n.id);
+const seedsOf=id=>val(s.seeds).filter(t=>t.fruit===id);
+const onNode=(group,id)=>val(s[group]).filter(t=>t.node===id);
+const relevant=(n)=>[...new Set([...(n.decision?.sources||[]),...evidenceOf(n).map(e=>e.id)])];
+function header(){
+  document.title=s.config.title+" · Research Tree";
+  $("#project").innerHTML=btn("projects",`<span>${esc(s.config.title)}</span>${icon("down")}`)+(s.config.example?"<em>Example</em>":"");
+  const count=(n)=>n?`<b>${n}</b>`:"";
+  $("#nav").innerHTML=btn("goals","Goal","goal")+btn("reviews","Review"+count(fmtDate(Date.now())>=last(s.reviews).due?1:0),"review")+
+    btn("metrics","Metrics","chart")+btn("buds","Buds"+count(val(s.buds).filter(b=>b.action==="new").length),"bud")+
+    btn("fruit","Fruit"+count(val(s.fruits).length),"fruit")+
+    btn("sync",web?"Connected":"Offline",web?"live":"offline","","",web?"Local writes and revision":"Offline drafts and export");
+  const sync=$("#syncInfo");sync.hidden=!draft.length&&!val(s.risks).length&&!damagedDraft;
+  sync.innerHTML=(damagedDraft?btn("sync","Back up disputed drafts","alert"):"")+
+    (draft.length?`${draft.length} pending ${draft.length===1?"record":"records"} ${btn("export","Export")}${btn("sync","Import help")}`:"")+
+    (val(s.risks).length?btn("risks",val(s.risks).length+(val(s.risks).length===1?" source needs review":" sources need review"),"alert"):"");
+  $("#modes").innerHTML=btn("forest","Tree","forest")+btn("abstract","Roadmap","route");
+  for(const b of $$("#modes button"))b.setAttribute("aria-pressed",String((b.dataset.act==="forest")===forest));
+  $("#board").classList.toggle("abstract",!forest);
+  $("#board").setAttribute("aria-label",forest?"Zoomable research tree":"Research roadmap");
+  stage.setAttribute("aria-label",forest?"Pan with the arrow keys and zoom with + or −. Select a node for details.":
+    "Read the main path from top to bottom. Pan with the wheel or arrow keys. Hold Ctrl or Command while scrolling to zoom. Press Home for the first question or End for the last.");
+  $("#grow").hidden=!forest;
+  $("#grow").innerHTML=icon("grow")+"<span>Play growth</span>";
+  const spine=$("#spine");
+  spine.hidden=forest||!val(s.nodes).some(n=>n.branch);
+  spine.innerHTML=icon(mainOnly?"route":"list")+"<span>"+(mainOnly?"Show branches":"Main path only")+"</span>";
+  spine.title=mainOnly?"Show all questions and merges":"Read just the main questions in order";
+  spine.setAttribute("aria-pressed",String(mainOnly));
+  drawer.innerHTML=icon("panel")+(!forest&&panel.hidden?"<span>Details</span>":"");
+  drawer.title=panel.hidden?"Show details":"Hide details";drawer.setAttribute("aria-label",drawer.title);
+  drawer.setAttribute("aria-expanded",String(!panel.hidden));
+  $("#zoom").innerHTML=btn("out","","minus","","","Zoom out")+(forest?'<span></span>':btn("actual","<span></span>","","actual","","Reset to reading size"))+btn("in","","plus","","","Zoom in")+
+     "<i></i>"+btn("fit","","fit","","","Overview")+btn("focus","","focus","","","Find current question");
+  $("#legend").innerHTML=forest?btn("buds","Buds","bud","key")+btn("fruit","Fruit","fruit","key")+btn("seeds","Seeds","seed","key"):
+      btn("start","Start","up","","","Start at the first main question")+"<i></i>"+btn("prev","","left","","","Previous main question")+
+      '<span id="stepIndex"></span>'+btn("next","","right","","","Next main question");
+  if(forest)$("#legend").insertAdjacentHTML("beforeend",btn("trace","Trace","route","","","Highlight the path to this node"));
+  const track=$("[data-act=trace]");
+  if(track)track.setAttribute("aria-pressed",String(tracing));
+  $("#dismiss").innerHTML=icon("close");
+}
+function budCard(b,withNode=false){
+  const h=b.history?.at(-1);
+  return `<div class="item soft">${row(tag("new",actions[b.action],"bud")+(b.staged?tag("open","Draft"):"")+risk(h||{}))}
+    ${para(b.text)}${h?mini(h.reason)+(h.target?nodeLink(h.target):"")+(h.sources||[]).map(evLink).join(""):""}
+    ${withNode?nodeLink(b.node):""}</div>`;
+}
+function seedCard(t){
+  return `<div class="item">${row(tag("seed",t.sprout?"Sprouted":"Seed","seed")+risk(t)+(t.staged?tag("open","Draft"):""))}
+    ${para(t.question)}${mini("First step · "+t.test)}${t.sprout?nodeLink(t.sprout):""}</div>`;
+}
+function fruitCard(f,withNode=false){
+  return `<div class="item warm">${row(tag("fruit","Fruit","fruit")+risk(f)+tag("open",f.review)+(f.staged?tag("open","Draft"):""))}
+    <h3>${esc(f.title)}</h3>${para(f.value)}${f.sources.map(evLink).join("")}
+    ${withNode?nodeLink(f.node):""}${seedsOf(f.id).map(seedCard).join("")}
+    ${!f.risks?.length?btn("seed","Save a seed","seed","small outline",f.id):""}</div>`;
+}
+function planCard(t){
+  const results=val(s.evidence).filter(e=>e.plan===t.id);
+  return `<div class="item">${row(tag("open",t.id+" · "+fmtDate(t.at)) +tag(results.length?"done":"current",results.length?"Observed":"Awaiting test"))}
+    ${para(t.hypothesis)}${mini("Method · "+t.test)}${mini("Prediction · "+t.expect)}
+    ${mini("If supported · "+t.accept)}${mini("If rejected · "+t.reject)}${results.map(e=>evLink(e.id)).join("")}</div>`;
+}
+function metricCard(m){
+  const b=s.metrics[m.baseline];
+  const delta=b?(m.delta>0?"+":"")+nf(m.delta):"";
+  const adverse=m.direction==="lower"?m.delta>0:m.direction==="higher"&&m.delta<0;
+  return `<div class="item">${row(`<strong>${esc(m.name)}</strong>`+tag("open",m.node)+risk(m))}
+     <div class="row"><span class="numeral">${nf(m.value)}</span>${esc(m.unit)}
+     ${b?`<span class="delta ${adverse?"lower":""}">Δ ${delta}</span>`:""}</div>
+     ${para(m.label)}${b?mini("Baseline · "+b.label+" · "+nf(b.value)+" "+b.unit):""}
+     ${mini(m.context)}${evLink(m.evidence)}</div>`;
+}
+function inspect(){
+  if(replay&&!activeCount()){
+    const goal=last(s.goals);
+    $("#panel-head").innerHTML=tag("current",goal.id)+tag("open","Research goal")+btn("list","All nodes","list");
+    detail.innerHTML="<h1>"+esc(goal.title)+"</h1>"+block("Constraints",para(goal.limits),"goal")+block("Basis",para(goal.basis),"doc");
+    detail.scrollTop=0;
+    $("#actions").innerHTML=btn("goals","Goal history","goal","outline");
+    return;
+  }
+  const n=s.nodes[selection],d=n.decision,cur=n.id===s.focus,latest=last(s.reviews);
+  const plans=onNode("plans",n.id),buds=onNode("buds",n.id),fruits=onNode("fruits",n.id),measures=onNode("metrics",n.id);
+  const refs=relevant(n),outgoing=val(s.nodes).filter(x=>x.parents.includes(selection));
+  $("#panel-head").innerHTML=`<span>${esc(n.id)}</span>${status(n)}${tag("open",n.branch?"Branch":"Main")}${btn("list","All nodes","list")}`;
+  let html=`<h1>${esc(n.title)}</h1><p class="lead">${esc(n.question)}</p>${risk(n)}`;
+  if(cur)html+=`<section class="item soft">${row(tag("current","Next test","focus"))}${para(latest.test)}${risk(latest)}</section>`;
+  if(n.reopens)html+=block("Reopened from",nodeLink(n.reopens),"review");
+  if(n.seed)html+=block("Grew from a seed",seedCard(s.seeds[n.seed]),"seed");
+  if(n.summary||n.caption)html+=block("Summary",(n.caption?mini(n.caption):"")+(n.summary?para(n.summary):""),"info");
+  if(d)html+=block(d.state==="merged"?"Merged into the main path":d.state==="stopped"?"Why we stopped":"Decision",para(d.reason)+(d.reopen?mini("Reopening criteria · "+d.reopen):"")+(d.into?nodeLink(d.into):""),"check");
+  if(refs.length)html+=block("Evidence",mini(s.evidence[refs[0]].result)+refs.map(evLink).join(""),"doc");
+  if(plans.length)html+=block("Hypothesis and criteria",plans.map(planCard).join(""),"goal");
+  if(buds.length)html+=block("Buds",buds.map(b=>budCard(b)).join(""),"bud");
+  if(fruits.length)html+=block("Fruit",fruits.map(f=>fruitCard(f)).join(""),"fruit");
+  if(measures.length)html+=block("Metric comparisons",measures.map(metricCard).join(""),"chart");
+  if(n.parents.length)html+=block("From",n.parents.map(id=>nodeLink(id)).join(""),"left");
+  if(outgoing.length)html+=block("Next questions",outgoing.map(m=>nodeLink(m.id)).join(""),"right");
+  detail.innerHTML=html;detail.scrollTop=0;
+  $("#actions").innerHTML=btn("bud","Add a bud","bud","primary",n.id)+
+    (refs.length?btn("record","Mark as fruit","fruit","outline",n.id):btn("reviews","Reviews","review","outline"));
+}
+function evidence(id){
+  const e=s.evidence[id],plan=s.plans[e.plan],children=val(s.evidence).filter(t=>t.depends.includes(id));
+  const used=s.decisions.filter(d=>d.sources.includes(id)),dependent=val(s.metrics).filter(m=>m.evidence===id);
+  const fruit=val(s.fruits).filter(f=>f.sources.includes(id));
+  const preview=e.excerpt?`<details><summary>View text snapshot${e.truncated?" (first 15 KB)":""}</summary><pre>${esc(e.excerpt)}</pre></details>`:"";
+  openSheet(e.title,row(tag("open",id)+(s.risks[id]?tag("warn",s.risks[id].join(" / "),"alert"):tag("done","File fingerprint verified","check"))) +
+    block("Result",para(e.result))+ block("Scope",para(e.scope))+
+    block("Source",`<code>${esc(e.path)}</code>`+mini(e.method||"")+preview+mini("SHA-256 · "+e.sha256)+
+      (e.locations||[]).map(move=>mini("Previous path · "+move.previous+" · "+move.reason)).join(""))+
+    (plan?block("Advance plan",planCard(plan)):"")+(e.depends.length?block("Direct inputs",e.depends.map(evLink).join("")):"")+
+    (children.length?block("Downstream evidence",children.map(t=>evLink(t.id)).join("")):"")+
+    (used.length?block("Decisions citing this source",used.map(d=>nodeLink(d.node)).join("")):"")+
+    (dependent.length?block("Metrics",dependent.map(m=>mini(m.name+" · "+m.label)).join("")):"")+
+    (fruit.length?block("Related fruit",fruit.map(f=>mini(f.title)).join("")):"")+block("Question",nodeLink(e.node)));
+}
+function library(which){
+  if(which==="goals"){
+    const goals=val(s.goals).reverse();
+    openSheet("Research goal",goals.map((g,i)=>`<div class="item ${i?"":"soft"}">${row(tag("done",g.id)+(i?"":tag("current","Current version")))}
+      <h3>${esc(g.title)}</h3>${para(g.limits)}${mini("Basis · "+g.basis)}</div>`).join("")+block("Review interval",para(s.config.interval+(s.config.interval===1?" day · ":" days · ")+s.config.zone)));
+  }else if(which==="list"){
+    openSheet("Research questions · "+val(s.nodes).length,
+      '<input type="search" id="search" placeholder="Search by ID, title or question" aria-label="Search nodes">'+
+      '<div id="results">'+val(s.nodes).map(n=>nodeLink(n.id)).join("")+'</div>');
+    const input=$("#search");
+    input.oninput=()=>{
+      const q=input.value.trim().toLowerCase();
+      const hits=val(s.nodes).filter(n=>[n.id,n.title,n.question,n.summary,states[n.state]].join(" ").toLowerCase().includes(q));
+      $("#results").innerHTML=hits.map(n=>nodeLink(n.id)).join("")||mini("No matching questions.");
+    };
+    input.onkeydown=e=>{if(e.key==="Enter")$("#results button")?.click()};
+    if(innerWidth>790)input.focus();
+  }else if(which==="reviews"){
+    openSheet("Review history",val(s.reviews).reverse().map((r,i)=>{
+      const figs=val(s.fruits).filter(f=>f.review===r.id);
+      const due=!i&&fmtDate(Date.now())>=r.due;
+      return `<section class="item">${row(tag("open",r.id+" · "+fmtDate(r.at))+tag("done",r.goal)+risk(r)+(due?tag("warn","Review due"):""))}
+        <h3>${esc(r.title)}</h3>${para(r.reason)}${mini("Next · "+r.test)}
+        ${s.nodes[r.focus]?nodeLink(r.focus):mini(r.focus)}${mini("Early review trigger · "+r.trigger)}${mini("Next review · "+r.due)}
+        ${(r.sources||[]).map(evLink).join("")}${figs.map(f=>fruitCard(f)).join("")}
+        ${!i&&val(s.evidence).length?btn("record","Mark a finding as fruit","fruit","outline small",selection):""}</section>`;
+    }).join(""));
+  }else if(which==="metrics"){
+    const costs=new Map();
+    for(const c of val(s.costs)){
+      if(c.risks.length)continue;
+      const name=c.name+" · "+c.unit;
+      costs.set(name,(costs.get(name)||0)+c.value);
+    }
+    openSheet("Metrics and resources",block("Baseline comparisons",val(s.metrics).map(metricCard).join("")||mini("No records yet. Compare only metrics that share a name, unit, context and direction."),"chart")+
+      block("Resource use",Array.from(costs,([key,v])=>row(`<b>${esc(key)}</b> · ${nf(v)}`)).join("")+
+        (val(s.costs).map(c=>`<div class="item">${risk(c)}${para(c.name+" · "+nf(c.value)+" "+c.unit)}${mini(c.note||c.node)}${evLink(c.evidence)}</div>`).join("")||mini("No resource use recorded.")),"chart")+
+      block("Advance plans",val(s.plans).map(planCard).join("")||mini("No advance plans."),"goal"));
+  }else if(which==="buds"){
+    openSheet("Buds · Your ideas",btn("bud","Add a bud","bud","primary",selection)+
+       (val(s.buds).reverse().map(b=>budCard(b,true)).join("")||para("No buds yet. Choose a question and jot down an idea.")));
+  }else if(which==="fruit"){
+    openSheet("Fruit and seeds",(val(s.evidence).length?btn("record","Mark as fruit","fruit","primary",selection):"")+
+       (val(s.fruits).reverse().map(f=>fruitCard(f,true)).join("")||para("During review, mark a useful tool, method or finding supported by evidence.")));
+  }else if(which==="seeds"){
+    openSheet("Seeds",val(s.seeds).reverse().map(t=>block(s.fruits[t.fruit].title,
+      seedCard(t)+nodeLink(s.fruits[t.fruit].node),"fruit")).join("")||
+      para("Open a fruit record to save your next question as a seed.")+btn("fruit","View fruit","fruit","outline"));
+  }else if(which==="risks"){
+    openSheet("Check evidence",val(s.evidence).filter(e=>s.risks[e.id]).map(e=>`<div class="item problem">${evLink(e.id)}${para(s.risks[e.id].join(" / "))}${nodeLink(e.node)}</div>`).join("")+
+        block("Affected records",["nodes","reviews","fruits","seeds","metrics","costs","buds"].map(k=>val(s[k]).filter(r=>r.risks?.length).map(r=>mini(r.id+" · "+(r.title||r.question||r.name||r.text))).join("")).join("")));
+  }else if(which==="projects"){
+    const list=web?.projects||examples||[];
+    openSheet("Projects and examples",row(tag("current",s.config.title)+tag("open",s.config.example?"Independent example":"This project"))+para(last(s.goals).title)+
+      (list.length>1?block("Switch example",list.map(l=>`<a class="project-link" href="${esc(l.url)}">${esc(l.name)}</a>`).join("")):"")+
+      block("How to read the tree",mini("Each project grows one tree. The roots hold the goal. The trunk carries the main questions. Use “Trace” to follow a branch back to its source. Dashed gold lines mark merges and amber leaves mark closed paths. Select a bud, fruit or seed to read its story.")+
+      mini("Select “Play growth” to see questions appear in the order they were recorded. Results and status reflect the latest revision. Switch to Roadmap for a summary of each question.")+
+      mini("Read the main path from top to bottom. Independent branches sit on the left. Branches on the right feed back into the main path. Select “Main path only” to hide branches. On narrow screens, cards appear in the order recorded and list their parents.")+
+      mini("Scroll to pan the roadmap. Hold Ctrl or Command while scrolling to zoom. Select the percentage to restore reading size. On the tree, scrolling zooms directly. Drag to pan and pinch to zoom in either view.")));
+  }else if(which==="sync"){
+    openSheet(web?"Connected to local project":"Offline records",row(tag("open","Revision "+s.revision)+tag("open",s.config.zone))+
+      (web?para("New buds, fruit and seeds are saved to this project. The offline page updates automatically."):para("Drafts stay in this browser. To share them with the skill, export the records and import them into the matching project.")+
+      (damagedDraft?para("Some drafts do not match this snapshot. Back them up and ask Codex to review them before you clear them.")+btn("backup","Back up original drafts","offline","primary"):"")+
+      (draft.length||damagedDraft?row((draft.length?btn("export","Export "+draft.length+(draft.length===1?" record":" records"),"offline","primary"):"")+btn("discard","Clear local drafts","","outline")):"")+
+      block("Import into project",mini("Give the export to Codex or replace records.json with its filename and run this command in the project directory.")+`<pre>python3 ~/.codex/skills/research-tree/scripts/tree.py import records.json</pre>`)+
+      block("Save directly",mini("Start the editor from the project root.")+`<pre>python3 ~/.codex/skills/research-tree/scripts/tree.py serve --open</pre>`))+
+      mini("Project ID · "+s.config.project));
+  }
+}
+const freshId=p=>p+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,"0")).join("");
+const packet=events=>({format:"research-tree/2",project:s.config.project,base:s.head,events});
+function download(raw=false){
+  if(!draft.length&&!raw)return;
+  const link=document.createElement("a");
+  const body=raw?storage.get(".draft"):JSON.stringify(packet(draft),null,2);
+  link.href=URL.createObjectURL(new Blob([body],{type:"application/json"}));
+  link.download="research-"+s.config.project+"-"+(raw?"backup":draft.length)+".json";
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+}
+function editor(op,id){
+  if(damagedDraft)return library("sync");
+  const isBud=op==="bud",isFruit=op==="record",isSeed=op==="seed";
+  const title=isBud?"Add a bud":isFruit?"Mark as fruit":"Save a seed";
+  const options=val(s.nodes).filter(n=>isBud||relevant(n).some(k=>!s.risks[k]));
+  if(!isSeed&&!options.length)return openSheet(title,para("Add or review evidence first."));
+  const targets=options.map(n=>`<option value="${esc(n.id)}" ${n.id===id?"selected":""}>${esc(n.id+" · "+n.title)}</option>`).join("");
+  const label=(text,key,hint,len=500)=>`<label>${text}<textarea rows="3" name="${key}" required maxlength="${len}" placeholder="${hint}"></textarea></label>`;
+  let html=isSeed?row(tag("seed","Source fruit","fruit")+`<b>${esc(s.fruits[id].title)}</b>`):`<label>Source node<select name="node">${targets}</select></label>`;
+  if(isBud)html+=label("Your idea","text","One sentence is enough. The model can organize it later.");
+  if(isFruit)html+='<label>Related review<select name="review">'+val(s.reviews).reverse().map(r=>
+    `<option value="${r.id}">${esc(r.id+" · "+r.title)}</option>`).join("")+'</select></label>'+
+    '<label>Supporting evidence<select required name="source"></select></label><label>Finding<input name="title" maxlength="80" required placeholder="A reusable tool, method or finding supported by evidence"></label>'+
+    label("Independent value","value","Where else could this help? What are its limits?");
+  if(isSeed)html+=label("Question to explore","question","What research could grow from this finding?")+label("First step","test","What is the smallest useful test?")+mini("The seed stays in this project. You can decide when to explore it.");
+  const save=web?title:"Save offline draft";
+  openSheet(title,`<form id="editor">${html}<div class="risk" role="alert" id="issue"></div>
+      <div class="row end">${btn("close","Cancel")}<button class="primary" type="submit">${save}</button></div></form>`);
+  const form=$("#editor"), fields=form.elements;
+  if(isFruit){
+    function setSources(){
+      const refs=relevant(s.nodes[fields.node.value]).filter(k=>!s.risks[k]);
+      fields.source.innerHTML=refs.map(k=>`<option value="${k}">${esc(k+" · "+s.evidence[k].title)}</option>`).join("");
+    }
+    setSources();fields.node.onchange=setSources;
+  }
+  const newID=freshId(isBud?"B":isFruit?"F":"S");
+  form.querySelector("input,textarea").focus();
+  form.onsubmit=async e=>{
+    e.preventDefault();if(locked)return;
+    const values=Object.fromEntries(new FormData(form));
+    const submit=form.querySelector("button[type=submit]"),issue=$("#issue");
+    if(Object.values(values).some(t=>!t.trim())){issue.textContent="Please enter some text.";return}
+    let ev={op:isFruit?"fruit":op,id:newID,...values};
+    if(isSeed)ev.fruit=id;
+    if(isFruit){ev.sources=[ev.source];delete ev.source}
+    if(isBud&&onNode("buds",ev.node).some(b=>b.action==="new"&&b.text===ev.text)){
+      issue.textContent="This node already has an identical bud.";return
+    }
+    try{
+      locked=true;submit.disabled=true;issue.textContent="";
+      if(web){
+        const response=await fetch(web.here,{method:"POST",headers:{"Content-Type":"application/json","X-Tree-Token":web.token},body:JSON.stringify(packet([ev]))});
+        const body=await response.json();
+        if(!response.ok){
+          if(response.status===409){
+            const fresh=await fetch(web.here,{cache:"no-store"});
+            if(!fresh.ok)throw Error("The revision changed. Copy your text and reopen the page.");
+            const doc=new DOMParser().parseFromString(await fresh.text(),"text/html");
+            const snap=JSON.parse(doc.getElementById("payload").textContent);
+            if(snap.tree.config.project!==s.config.project)throw Error("The project changed. Reopen the matching project.");
+            s=snap.tree;redraw(false);
+            throw Error("Other records were updated. The page has refreshed and your text is intact. Check the source and save again.");
+          }
+          throw Error(body.error||"Could not finish saving");
+        }
+        s=body;
+      }else{
+        if(draft.length>=100)throw Error("Export and import your existing drafts first");
+        if(!attach(ev))throw Error("This draft belongs to a different project. Check the source.");
+      }
+      selection=isSeed?s.fruits[id].node:ev.node;
+      dialog.close();redraw(false);
+      if(!web&&!storage.set(".draft",JSON.stringify(draft))){
+        openSheet("The browser did not save this draft",para("Export before closing to keep your input.")+btn("export","Export","offline","primary"));
+      }else notice(web?"Saved to the local project":"Draft saved. Export it to import it into your project.");
+      if(dialog.open)return;
+      if(isSeed||isFruit)library("fruit");
+      else focusBlock("Buds");
+    }catch(err){issue.textContent=err.message;}
+    finally{locked=false;submit.disabled=false}
+  };
+}
+function focusBlock(name){
+  const block=$$("#detail .block").find(b=>b.querySelector("h3").textContent.includes(name));
+  if(block&&innerWidth>790)detail.scrollTop=block.offsetTop-detail.offsetTop-8;
+}
+function chip(n){
+  const buds=onNode("buds",n.id).filter(b=>b.action==="new"||b.action==="sleep").length;
+  const f=onNode("fruits",n.id),t=f.reduce((v,k)=>v+seedsOf(k.id).length,0);
+  const warn=n.risks.length||evidenceOf(n).some(e=>s.risks[e.id]);
+  const html=(buds?icon("bud")+(buds>1?buds:""):"")+(f.length?icon("fruit"):"")+(t?icon("seed"):"")+(warn?icon("alert"):"");
+  return html?`<span class="chip">${html}</span>`:"";
+}
+const layer=document.createElement("canvas"),layerCtx=layer.getContext("2d");
+const progress=$("#progress"),timeline=$("#timeline");
+const prefersStill=matchMedia("(prefers-reduced-motion: reduce)");
+let scene=null,hits=[],painted=-1,replay=null,seqFrame=0,overview=false,guides=[];
+const activeCount=()=>replay?Math.floor(replay.step+.18):map.all.length;
+const dimensions=()=>forest?{width:map.width,height:map.height}:{width:map.width+32,height:map.height};
+const kinds={bud:"Buds",fruit:"Fruit",seed:"Seeds"};
+function openRecord(id,kind){
+  pickNode(id);
+  const berries=onNode("fruits",id);
+  const body=kind==="bud"?onNode("buds",id).filter(b=>["new","sleep"].includes(b.action)).map(b=>budCard(b,true)):
+    kind==="fruit"?berries.map(f=>fruitCard(f,true)):
+    berries.flatMap(f=>seedsOf(f.id).filter(t=>!t.sprout).map(t=>block(f.title,seedCard(t)+nodeLink(id),"seed")));
+  openSheet(id+" · "+kinds[kind],body.join(""));
+}
+function putMarkers(){
+  $("#marks").innerHTML=map.all.map(({n,lane,join})=>{
+    const summary=Routes.brief(n),label=esc([n.id,n.title,states[n.state],summary].join(" · "));
+    const title=Array.from(n.title);
+    const text=esc(title.length>30?title.slice(0,29).join("")+"…":n.title);
+    const symbol=chip(n),warn=symbol.includes("alert");
+    const pin=`<span class="orb"><b>${esc(n.id)}</b></span>
+      <span class="name"><b>${esc(n.id)}</b>${text}</span>${warn?'<i class="issue-dot">!</i>':""}`;
+    const origin=n.parents.length&&(n.branch||map.column||n.parents.length>1)?"From "+n.parents.join(", "):"";
+    const role=n.branch?(join?"Branch":"Side path"):"Main";
+    // Preserve parent IDs when status and record markers share a narrow line.
+    const source=origin&&symbol&&map.cw<270?origin:[role,origin].filter(Boolean).join(" · ");
+    const badge=n.state==="merged"?tag("merged","Into "+n.decision.into):status(n);
+    const card=`<span class="row"><b>${esc(n.id)}</b><span class="origin">${esc(source)}</span>${symbol}${badge}</span>
+      <strong>${esc(n.title)}</strong>
+      <small>${esc(summary)}</small>`;
+    return `<button type="button" class="${forest?"tree":"box"}" data-node="${n.id}" data-role="${n.branch?"branch":"main"}"
+      aria-label="${label}" data-state="${n.state}" aria-pressed="${n.id===selection}" ${forest?"":'data-lane="'+lane+'" title="'+label+(n.caption?" · "+esc(n.caption):"")+'"'}>
+      ${forest?pin:card}</button>`;
+  }).join("");
+  if(forest)$("#marks").insertAdjacentHTML("beforeend", '<button type="button" id="rootGoal" data-act="goals" aria-label="Research goal '+esc(last(s.goals).id)+'">'+icon("goal")+'<span>'+esc(last(s.goals).id)+' Research goal</span></button>');
+  guides=[];
+  if(!forest&&!map.column&&!mainOnly){
+    // Label a long vertical span when the preceding main question scrolls
+    // off screen. These shortcuts never become duplicate research nodes.
+    for(const t of map.trunk.slice(1)){
+      const prev=t.parent;
+      if(t.row-prev.row<3)continue;
+      const guide=(row,target,iconName)=>{
+        const el=document.createElement("button");
+        el.type="button";el.className="guide";el.dataset.act="select";el.dataset.id=target.n.id;
+        el.innerHTML=icon(iconName)+"<b>"+esc(target.n.id)+"</b><span>"+esc(target.n.title)+"</span>";
+        el.title="Go to "+target.n.id+" · "+target.n.title;
+        $("#marks").append(el);
+        guides.push({el,x:t.x,y:prev.y+row*(map.ch+map.gy)});
+      };
+      guide(t.row-prev.row-1,prev,"up");
+      if(t.row-prev.row>3)guide(1,t,"down");
+    }
+  }
+  hits=forest?scene.records.map(p=>{
+    const id=map.all[p.index].n.id;
+    const b=document.createElement("button");
+    b.type="button";b.className="record";b.dataset.record=p.kind;
+    b.dataset.id=id;b.title=id+" · View "+kinds[p.kind].toLowerCase();
+    b.setAttribute("aria-label",b.title);
+    b.onclick=()=>openRecord(id,p.kind);
+    $("#marks").append(b);
+    return {b,p};
+  }):[];
+  markers=$$("#marks [data-node]").map(el=>({el,pos:map.p.get(el.dataset.node)}));
+  for(const {el,pos} of markers){
+    el.addEventListener("pointerenter",e=>{
+      if(forest&&e.pointerType==="mouse"&&!pts.size&&!replay?.playing){hover=pos.n.id;paint()}
+    });
+    el.addEventListener("pointerleave",()=>{if(hover){hover=null;paint()}});
+    el.addEventListener("focus",()=>{
+      if(!el.matches(":focus-visible"))return;
+      if(Math.abs(pos.x*scale+pan.x)>w/2-(forest?45:map.cw*scale/2)||
+         Math.abs(pos.y*scale+pan.y)>h/2-(forest?58:map.ch*scale/2+76))center(pos.n.id);
+    });
+  }
+}
+function chart(reader){
+  return Routes.layout(s.nodes,w,h,reader,mainOnly,$("main").clientWidth);
+}
+function setPanel(hidden,automatic=false){
+  autoHidden=hidden&&automatic;
+  panel.hidden=hidden;
+  document.body.classList.toggle("full",hidden);
+}
+function redraw(reset=true,entering=false){
+  header();inspect();measure();hover=null;
+  if(reset)overview=false;
+  map=forest?Growth.layout(s.nodes,w,h):chart(!overview);
+  if(entering&&!forest&&!panel.hidden&&w<map.natural&&$("main").clientWidth>=map.natural){
+    setPanel(true,true);
+    header();measure();map=chart(true);
+  }
+  if(forest){
+    scene=Landscape.create(s,map);
+    layer.width=scene.base.w;layer.height=scene.base.h;painted=-1;
+  }
+  putMarkers();
+  if(reset)fit();else paint();
+}
+function measure(){
+  w=stage.clientWidth;h=stage.clientHeight;dpr=Math.min(devicePixelRatio||1,2.3);
+  const ww=Math.round(w*dpr),hh=Math.round(h*dpr);
+  if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh}
+}
+function trace(ids,count){
+  ctx.lineJoin="round";ctx.lineCap="round";
+  const path=new Path2D();
+  for(const t of map.all){
+    if(t.index>=count||!ids.has(t.n.id))continue;
+    const [a,...rest]=t.path;
+    path.moveTo(a.x,a.y);
+    for(const b of rest)path.lineTo(b.x,b.y);
+  }
+  ctx.lineWidth=4/scale;ctx.strokeStyle="#572f2688";ctx.stroke(path);
+  ctx.lineWidth=1.72/scale;ctx.strokeStyle="#ffe292";ctx.stroke(path);
+  for(const {from:a,to:b} of map.grafts){
+    if(b.index>=count||!ids.has(b.n.id))continue;
+    const bow=Math.min(90/scale,Growth.dist(a,b)*.25);
+    const link=new Path2D();
+    link.moveTo(a.x,a.y);
+    link.quadraticCurveTo((a.x+b.x)/2,Math.min(a.y,b.y)-bow,b.x,b.y);
+    ctx.setLineDash([3/scale,5.5/scale]);
+    ctx.lineWidth=3.3/scale;ctx.strokeStyle="#62411ba6";ctx.stroke(link);
+    ctx.lineWidth=1.8/scale;ctx.strokeStyle="#fff5ad";ctx.stroke(link);
+    ctx.setLineDash([]);
+  }
+}
+// Place the active label in the least crowded quadrant, clear of the controls.
+function placeName(el,x,y,points){
+  const tag=el.querySelector(".name"),tw=tag.offsetWidth,th=tag.offsetHeight;
+  if(!tw)return;
+  const gap=w<520?15:22;
+  const positions=[[x-tw*.5,y-th-gap],[x+gap,y-th*.5],[x-tw-gap,y-th*.5],[x-tw*.5,y+gap]];
+  let best,score=Infinity;
+  for(const [j,[x0,y0]] of positions.entries()){
+    const px=Growth.clamp(x0,7,Math.max(7,w-tw-7)),py=Growth.clamp(y0,8,h-th-8);
+    let cost=j+Math.abs(px-x0)+Math.abs(py-y0);
+    if(py<65&&(px<320||px+tw>w-73))cost+=500;
+    if(py+th>h-(replay?94:66))cost+=230;
+    for(const [mx,my] of points){
+      if(mx>px-12&&mx<px+tw+12&&my>py-10&&my<py+th+10)cost+=95;
+    }
+    if(cost<score){score=cost;best=[px,py]}
+  }
+  tag.style.left=(best[0]-x+el.clientWidth/2)+"px";
+  tag.style.top=(best[1]-y+el.clientHeight/2)+"px";
+}
+function paint(){
+  constrain();
+  const cx=w*.5+pan.x,cy=h*.5+pan.y;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const stageStep=replay?.step??map.all.length;
+  const count=activeCount();
+  const active=hover||selection;
+  const ids=forest&&(hover||tracing)?Growth.ancestors(map,active):new Set();
+  if(forest){
+    if(painted!==stageStep){
+      Landscape.render(scene,stageStep).blit(layerCtx);
+      painted=stageStep;
+    }
+    const sw=map.width*scale,sh=map.height*scale;
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(layer,cx-sw/2,cy-sh/2,sw,sh);
+    if(ids.size){
+      ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+      trace(ids,count);ctx.restore();
+    }
+  }else{
+    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+    Routes.draw(ctx,map,selection,scale);ctx.restore();
+  }
+  const marks=$("#marks");
+  marks.dataset.view=forest?"forest":map.column?"column":"rich";
+  if(!forest){
+    marks.style.setProperty("--card-w",map.cw+"px");
+    marks.style.setProperty("--card-h",map.ch+"px");
+    const t=anchor(),index=t.step;
+    $("#stepIndex").textContent="Main "+index+" / "+map.trunk.length;
+    for(const [action,target] of [["prev",map.trunk[index-2]],["next",map.trunk[index]]]){
+      const b=`#legend [data-act=${action}]`;
+      $(b).disabled=!target;
+      $(b).title=target?target.n.id+" · "+target.n.title:action==="prev"?"At the start":"At the last step";
+    }
+  }
+  const dots=[];let current;
+  for(const {el,pos} of markers){
+    const x=cx+pos.x*scale,y=cy+pos.y*scale;
+    el.hidden=forest&&pos.index>=count;
+    if(el.hidden)continue;
+    if(forest){
+      const onPath=ids.has(pos.n.id);
+      const compact=map.separation*scale<32;
+      el.classList.toggle("on-path",onPath);
+      el.classList.toggle("condensed",compact);
+      el.classList.toggle("sign",!compact&&(onPath||!pos.n.branch||scale>1.5));
+      el.classList.toggle("named",active===pos.n.id);
+      if(active===pos.n.id)current=[el,x,y];
+      dots.push([x,y]);
+      el.style.transform="translate("+roundPx(x)+"px,"+roundPx(y)+"px) translate(-50%,-50%)";
+    }else{
+      el.style.transform="translate("+roundPx(x)+"px,"+roundPx(y)+"px) scale("+scale+") translate(-50%,-50%)";
+    }
+  }
+  for(const {el,x,y} of guides){
+    el.hidden=scale<.85;
+    el.style.transform="translate("+roundPx(cx+x*scale)+"px,"+roundPx(cy+y*scale)+"px) scale("+scale+") translate(-50%,-50%)";
+  }
+  if(forest){
+    const gx=cx+map.goal.x*scale,gy=cy+map.goal.y*scale;
+    $("#rootGoal").style.transform="translate("+gx+"px,"+(gy+Math.min(29,h*.056,Math.max(2,h*.273-79)))+"px) translate(-50%,-50%)";
+    for(const {b,p} of hits){
+      b.hidden=stageStep-p.index<.92;
+      if(b.hidden)continue;
+      const x=cx+(p.x/scene.base.w-.5)*map.width*scale;
+      const y=cy+(p.y/scene.base.h-.5)*map.height*scale;
+      const size=Math.max(18,16*scene.density*scale);
+      b.style.width=b.style.height=size+"px";
+      b.style.transform="translate("+roundPx(x)+"px,"+roundPx(y)+"px) translate(-50%,-50%)";
+      dots.push([x,y]);
+    }
+    if(current)placeName(...current,dots);
+  }
+  $("#zoom span").textContent=Math.round(scale*100)+"%";
+}
+const roundPx=x=>Math.round(x*dpr)/dpr;
+function fit(all=false){
+  overview=all;
+  if(forest){
+    minScale=1;scale=1;pan={x:0,y:0};
+  }else{
+    if(map.reader===all){
+      map=chart(!all);putMarkers();
+    }
+    minScale=Math.min(1,map.fit);
+    scale=all?minScale:1;
+    const p=map.p.get(selection);
+    pan=all?{x:0,y:0}:{x:-p.x,y:-p.y};
+    $("#zoom [data-act=fit]").title=all?"Reset to reading size":"Overview";
+  }
+  paint();
+}
+function center(id){
+  const p=map.p.get(id);if(!p)return;
+  pan.x=-p.x*scale;pan.y=-p.y*scale;paint();
+}
+function anchor(){
+  let t=map.p.get(selection);
+  while(t.n.branch)t=t.parent;
+  return t;
+}
+function toggleSpine(){
+  mainOnly=!mainOnly;
+  if(mainOnly){
+    const base=anchor().n.id;
+    branchBookmark=s.nodes[selection].branch?{base,id:selection}:null;
+    selection=base;
+  }else{
+    if(branchBookmark?.base===selection)selection=branchBookmark.id;
+    branchBookmark=null;
+  }
+  redraw();
+}
+function jumpTo(step){
+  const t=map.trunk[step-1];
+  if(t)pickNode(t.n.id,true,false);
+}
+function constrain(){
+  const dim=dimensions();
+  const capX=Math.max(0,(dim.width*scale-w)*.5);
+  const capY=Math.max(0,((forest?dim.height:map.height)*scale-h)*.5+(forest?0:w<540?66:80));
+  pan.x=Growth.clamp(pan.x,-capX,capX);pan.y=Growth.clamp(pan.y,-capY,capY);
+}
+function zoom(delta,x=w/2,y=h/2){
+  const z=Growth.clamp(scale*delta,minScale,forest?Growth.clamp(34/map.separation,4,18):1.85);
+  pan.x=x-w/2+(pan.x-x+w/2)*z/scale;pan.y=y-h/2+(pan.y-y+h/2)*z/scale;
+  scale=z;constrain();paint();
+}
+function selectOnly(id){
+  selection=id;
+  for(const t of markers)t.el.setAttribute("aria-pressed",String(t.pos.n.id===id));
+  inspect();
+}
+function pickNode(id,move=false,show=true){
+  if(!s.nodes[id])return;
+  if(dialog.open)dialog.close();
+  if(replay)finish(false);
+  if(!forest&&mainOnly&&s.nodes[id].branch){
+    mainOnly=false;branchBookmark=null;selection=id;redraw();
+  }
+  if(show&&panel.hidden){selection=id;setPanel(false);redraw()}
+  else selectOnly(id);
+  if(!forest&&overview){fit(false);return}
+  if(move){
+    scale=Math.max(scale,forest?Growth.clamp(36/map.separation,1.18,12):1);center(id);
+  }else if(!forest){
+    const t=map.p.get(id);
+    if(Math.abs(t.x*scale+pan.x)>w/2-map.cw*scale/2-6||
+       Math.abs(t.y*scale+pan.y)>h/2-map.ch*scale/2-72)center(id);
+    else paint();
+  }else paint();
+}
+
+// Playback is ephemeral. A frame is a prefix of node insertion order. It never
+// fabricates experiment dates or reverts the evidence underneath the tree.
+const nodeCount=()=>map.all.length;
+function syncPlayback(){
+  const playing=!!replay?.playing;
+  timeline.hidden=!replay;
+  $("#board").classList.toggle("showtime",!!replay);
+  if(!replay)return;
+  const step=activeCount(),n=nodeCount();
+  progress.max=n;progress.value=step;
+  const entry=map.all[step-1];
+  $("#chapter").textContent=entry?entry.n.id+" · "+entry.n.title:last(s.goals).id+" · Research starts with a goal";
+  $("#position").textContent=step+" / "+n;
+  $("#play").innerHTML=icon(playing?"pause":"grow");
+  $("#play").setAttribute("aria-label",playing?"Pause growth":step===n?"Replay":"Resume growth");
+  for(const [name,glyph] of [["prev-step","left"],["next-step","right"],["finish","close"]]){
+    const b=timeline.querySelector('[data-act="'+name+'"]');b.innerHTML=icon(glyph);
+    b.disabled=(name==="prev-step"&&!step)||(name==="next-step"&&step===n);
+  }
+}
+function showStep(step,manual=false){
+  if(!replay)return;
+  if(manual){replay.playing=false;cancelAnimationFrame(seqFrame)}
+  const prev=activeCount();
+  replay.step=Growth.clamp(step,0,nodeCount());
+  const n=activeCount();
+  if(!n&&prev)inspect();
+  if(n&&(!prev||selection!==map.all[n-1].n.id))selectOnly(map.all[n-1].n.id);
+  if(manual||prev!==n)syncPlayback();
+  paint();
+}
+function startPlay(){
+  if(!replay)return;
+  if(replay.step>=nodeCount())showStep(0);
+  replay.playing=true;
+  const start=performance.now(),base=replay.step;
+  const pace=Growth.clamp(12000/nodeCount(),350,1350);
+  let lastFrame=-100;
+  function tick(time){
+    if(!replay?.playing)return;
+    const step=base+(time-start)/pace;
+    if(time-lastFrame>41){
+      showStep(prefersStill.matches?Math.floor(step):step);lastFrame=time;
+    }
+    if(step>=nodeCount()){showStep(nodeCount(),true);return}
+    seqFrame=requestAnimationFrame(tick);
+  }
+  syncPlayback();seqFrame=requestAnimationFrame(tick);
+}
+function replayStart(){
+  if(!forest||replay)return;
+  hover=null;fit();
+  replay={step:0,playing:false,origin:selection};
+  syncPlayback();inspect();paint();
+  $("#play").focus({preventScroll:true});
+  if(!prefersStill.matches)startPlay();
+  else showStep(1,true);
+}
+function finish(restore=true){
+  if(!replay)return;
+  cancelAnimationFrame(seqFrame);
+  const id=restore?replay.origin:selection;
+  replay=null;hover=null;syncPlayback();selectOnly(id);paint();
+  if(restore)$("#grow").focus({preventScroll:true});
+}
+progress.addEventListener("input",()=>showStep(Number(progress.value),true));
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&replay?.playing)showStep(activeCount(),true);
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&replay&&!dialog.open)finish();
+});
+const pts=new Map();
+let dragged=false,initial,previousDist=0;
+stage.addEventListener("pointerdown",e=>{
+  if(e.button!==0||e.target.closest("#rootGoal,[data-record],.guide"))return;
+  if(replay?.playing)showStep(replay.step,true);
+  const id=e.target.closest("[data-node]")?.dataset.node;
+  stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===1){dragged=false;initial={x:e.clientX,y:e.clientY,id}}else dragged=true;
+  previousDist=0;
+});
+stage.addEventListener("pointermove",e=>{
+  if(!pts.has(e.pointerId))return;
+  const before=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(!dragged&&Math.hypot(initial.x-e.clientX,initial.y-e.clientY)<5)return;
+  dragged=true;stage.classList.add("dragging");
+  if(pts.size===1){
+    pan.x+=e.clientX-before[0];pan.y+=e.clientY-before[1];constrain();paint();
+  }else if(pts.size===2){
+    const [a,b]=Array.from(pts.values()),dist=Math.hypot(a[0]-b[0],a[1]-b[1]),rect=stage.getBoundingClientRect();
+    if(previousDist>0)zoom(dist/previousDist,(a[0]+b[0])/2-rect.left,(a[1]+b[1])/2-rect.top);
+    previousDist=dist;
+  }
+});
+function drop(e){
+  if(!pts.has(e.pointerId))return;
+  pts.delete(e.pointerId);previousDist=0;
+  if(!pts.size){
+    stage.classList.remove("dragging");
+    if(!dragged&&initial.id&&e.type==="pointerup")pickNode(initial.id);
+  }
+}
+for(const name of ["pointerup","pointercancel","lostpointercapture"])stage.addEventListener(name,drop);
+stage.addEventListener("click",e=>{if(!e.detail&&e.target.closest("[data-node]"))pickNode(e.target.closest("[data-node]").dataset.node)});
+stage.addEventListener("wheel",e=>{
+  e.preventDefault();
+  if(!forest&&!e.ctrlKey&&!e.metaKey){
+    const unit=e.deltaMode===1?18:e.deltaMode===2?h*.8:1;
+    pan.x-=unit*(e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX);
+    if(!e.shiftKey)pan.y-=unit*e.deltaY;
+    paint();return;
+  }
+  const r=stage.getBoundingClientRect();
+  zoom(Math.exp(Math.max(-.45,Math.min(.45,-.0028*e.deltaY))),e.clientX-r.left,e.clientY-r.top);
+},{passive:false});
+stage.addEventListener("keydown",e=>{
+  if(!forest&&(e.key==="Home"||e.key==="End")){
+    e.preventDefault();jumpTo(e.key==="Home"?1:map.trunk.length);
+  }else if(e.key==="+"||e.key==="=")zoom(1.16);
+  else if(e.key==="-")zoom(.86);
+  else if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){
+    e.preventDefault();pan.x+=e.key==="ArrowLeft"?30:e.key==="ArrowRight"?-30:0;
+    pan.y+=e.key==="ArrowUp"?30:e.key==="ArrowDown"?-30:0;constrain();paint();
+  }
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");
+  if(!b)return;
+  const {act,id}=b.dataset;
+  if(act==="grow"){replayStart();return}
+  if(act==="toggle-play"){if(replay?.playing)showStep(replay.step,true);else startPlay();return}
+  if(act==="prev-step"||act==="next-step"){showStep(activeCount()+(act==="next-step"?1:-1),true);return}
+  if(act==="finish"){finish();return}
+  if(replay)finish(false);
+  if(act==="forest"||act==="abstract"){
+    const entering=forest&&act==="abstract";
+    forest=act==="forest";
+    if(forest&&autoHidden)setPanel(false);
+    if(forest||s.nodes[selection].branch){mainOnly=false;branchBookmark=null}
+    redraw(true,entering);
+    const p=map.p.get(selection);
+    if(Math.abs(p.x*scale+pan.x)>w/2-55||Math.abs(p.y*scale+pan.y)>h/2-75)center(selection);
+  }else if(act==="spine")toggleSpine();
+  else if(act==="start")jumpTo(1);
+  else if(act==="prev"||act==="next")jumpTo(anchor().step+(act==="next"?1:-1));
+  else if(act==="actual")fit(false);
+  else if(act==="select")pickNode(id,true);
+  else if(act==="evidence")evidence(id);
+  else if(act==="close")dialog.close();
+  else if(act==="export")download();
+  else if(act==="backup")download(true);
+  else if(act==="discard"){
+    openSheet("Clear offline drafts",para("This only clears local drafts that have not been imported. Confirm you have exported or imported them first.")+
+       row(btn("sync","Back","","outline")+btn("clearDraft","Clear drafts","","primary")));
+  }else if(act==="clearDraft"){
+    storage.remove(".draft");location.reload();
+  }else if(act==="trace"){tracing=!tracing;b.setAttribute("aria-pressed",String(tracing));paint()}
+  else if(act==="in")zoom(1.23);
+  else if(act==="out")zoom(1/1.23);
+  else if(act==="focus")pickNode(s.nodes[s.focus]?s.focus:s.trunk,true,forest);
+  else if(act==="fit")fit(forest||!overview);
+  else if(["bud","record","seed"].includes(act))editor(act,id);
+  else library(act);
+});
+drawer.onclick=()=>{
+  if(replay)finish(false);
+  setPanel(!panel.hidden);
+  redraw();
+};
+$("#dismiss").onclick=()=>dialog.close();
+dialog.addEventListener("click",e=>{
+  const r=dialog.getBoundingClientRect();
+  if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)&&!locked)dialog.close();
+});
+dialog.addEventListener("cancel",e=>{if(locked)e.preventDefault()});
+
+redraw();
+new ResizeObserver(()=>{
+  if(w!==stage.clientWidth||h!==stage.clientHeight)redraw();
+}).observe(stage);
+})();
+</script>
+</body>
+</html>

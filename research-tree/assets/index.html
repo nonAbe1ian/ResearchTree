@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23164c3d' width='40' height='40' rx='12'/%3E%3Cpath fill='%23ddf6b6' d='M8 22 20 5 32 22 26 22 33 30H7L14 22Z'/%3E%3C/svg%3E">
+<title>Research Tree</title>
+<style><!--theme.css--></style>
+</head>
+<body>
+<header class="mast">
+  <div class="identity">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#194e3a"/><path d="M20 31V16M20 24 12 17M20 27 28 19" fill="none" stroke="#fff3c8" stroke-width="2.2" stroke-linecap="round"/><path d="M20 19Q11 14 20 6Q28 14 20 19ZM16 22Q7 23 7 13Q17 13 16 22ZM24 23Q33 23 33 14Q23 14 24 23" fill="#bee696"/><circle cx="29" cy="10" r="3.3" fill="#ffb860"/></svg>
+    <span>Research Tree</span>
+  </div>
+  <div id="project"></div>
+  <nav id="nav" aria-label="Research records"></nav>
+</header>
+<div id="syncInfo" hidden></div>
+<main>
+  <section id="board" aria-label="Zoomable research tree">
+    <div id="stage" tabindex="0" aria-label="Pan with the arrow keys and zoom with + or −. Select a node for details.">
+      <canvas id="terrain" aria-hidden="true"></canvas>
+      <div id="marks"></div>
+    </div>
+    <div class="switches">
+      <div class="top-left glass" id="modes" role="group" aria-label="View"></div>
+      <button id="grow" type="button" data-act="grow" class="glass" aria-label="Play growth" title="Play growth"></button>
+      <button id="spine" type="button" data-act="spine" class="glass" hidden></button>
+    </div>
+    <button id="drawer" class="glass top-right"></button>
+    <div class="bottom-left glass" id="legend"></div>
+    <div class="bottom-right glass" id="zoom"></div>
+    <section id="timeline" class="glass" aria-label="Replay questions in the order recorded" hidden>
+      <div class="replay-title"><span id="chapter"></span><small>Recorded order · latest status</small></div>
+      <div class="replay-bar">
+        <button type="button" data-act="toggle-play" id="play"></button>
+        <button type="button" data-act="prev-step" aria-label="Previous step"></button>
+        <input aria-label="Growth progress" id="progress" type="range" min="0" step="1" value="0">
+        <button type="button" data-act="next-step" aria-label="Next step"></button>
+        <output for="progress" id="position"></output>
+        <button type="button" data-act="finish" aria-label="Exit replay"></button>
+      </div>
+    </section>
+  </section>
+  <aside id="panel" aria-label="Details">
+    <div class="panel-head" id="panel-head"></div>
+    <article id="detail"></article>
+    <div class="panel-foot" id="actions"></div>
+  </aside>
+</main>
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-heading"><h2 id="sheet-title"></h2><button id="dismiss" aria-label="Close"></button></div>
+  <div id="sheet-body"></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script type="application/json" id="payload"><!--snapshot--></script>
+<script><!--growth.js--></script>
+<script><!--landscape.js--></script>
+<script><!--routes.js--></script>
+<script><!--app.js--></script>
+</body>
+</html>

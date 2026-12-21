@@ -1,0 +1,4 @@
+interface:
+  display_name: "Research Tree"
+  short_description: "Trace research ideas, evidence, decisions and next steps"
+  default_prompt: "Use $research-tree to resume this project. Check open buds, evidence risks and the next test that could change our decision."
